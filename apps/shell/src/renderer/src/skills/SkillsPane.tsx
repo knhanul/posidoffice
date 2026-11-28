@@ -83,6 +83,7 @@ export function SkillsPane({
   const api = userSkillsApi()
   const [views, setViews] = useState<UserSkillView[] | null>(null)
   const [query, setQuery] = useState('')
+  const [tab, setTab] = useState<'default' | 'mine'>('default')
   const [notice, setNotice] = useState<SkillsNotice | null>(null)
   /** a status line while a slow call runs */
   const [busyKey, setBusyKey] = useState<SkillsStringKey | null>(null)
@@ -318,6 +319,9 @@ export function SkillsPane({
   }
 
   const groups = views ? groupSkills(views, query, lang) : []
+  const defaultGroups = groups.filter((g) => g.id === 'builtin')
+  const mineGroups = groups.filter((g) => g.id !== 'builtin')
+  const shownGroups = tab === 'default' ? defaultGroups : mineGroups
   const exportable = views?.filter((v) => v.can.export && !v.unreadable) ?? []
   const hidden = views ? hiddenBuiltinCount(views) : 0
 
@@ -409,6 +413,27 @@ export function SkillsPane({
         onChange={(e) => setQuery(e.target.value)}
       />
 
+      <div className="set-adv-tabs" role="tablist" aria-label={s('navLabel')}>
+        <button
+          type="button"
+          role="tab"
+          className={`set-adv-tab${tab === 'default' ? ' active' : ''}`}
+          aria-selected={tab === 'default'}
+          onClick={() => setTab('default')}
+        >
+          {s('sourceBuiltin')}
+        </button>
+        <button
+          type="button"
+          role="tab"
+          className={`set-adv-tab${tab === 'mine' ? ' active' : ''}`}
+          aria-selected={tab === 'mine'}
+          onClick={() => setTab('mine')}
+        >
+          {s('sourceApp')}
+        </button>
+      </div>
+
       {busyKey && (
         <p className="set-field-desc skl-notice" role="status">
           {s(busyKey)}
@@ -424,10 +449,10 @@ export function SkillsPane({
         <p className="set-field-desc">{s('loading')}</p>
       ) : listedCount(views) === 0 ? (
         <p className="set-field-desc skl-empty">{s('empty')}</p>
-      ) : groups.length === 0 ? (
+      ) : shownGroups.length === 0 ? (
         <p className="set-field-desc skl-empty">{s('noMatch', { query: query.trim() })}</p>
       ) : (
-        groups.map((group) => (
+        shownGroups.map((group) => (
           <section key={group.id} className="skl-group" data-group={group.id}>
             <h4 className="set-pane-subtitle skl-group-title">{s(groupLabelKey(group.id))}</h4>
             {group.skills.map((view) => (

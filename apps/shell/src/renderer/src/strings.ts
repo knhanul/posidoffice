@@ -429,6 +429,7 @@ export const strings = {
     setReadUrlClear: '清除',
     setAiSharedKeyHint: '同一服务商的 key 与 Base URL 在各项能力间共用，只需填一次。',
     setGithub: '开源项目',
+    setCustomization: 'PosidOffice is a customization of IeumOffice for internal use.',
     setBasedOn: '基于开源项目 {{GenOffice}} 构建（Apache License 2.0）。',
     setLicenses: '开源许可',
     setLicensesDesc: '查看本应用附带的软件和字体的许可证与版权声明。',
@@ -1024,6 +1025,7 @@ export const strings = {
     setAiSharedKeyHint:
       "A vendor's key and base URL are shared across capabilities; enter them once.",
     setGithub: 'Open Source',
+    setCustomization: 'PosidOffice is a customization of IeumOffice for internal use.',
     setBasedOn: 'Based on the open-source project {{GenOffice}} (Apache License 2.0).',
     setLicenses: 'Open-source licenses',
     setLicensesDesc:
@@ -3460,19 +3462,20 @@ export const strings = {
     setAiSharedKeyHint:
       '같은 제공업체의 키와 Base URL은 모든 기능에서 공유되므로 한 번만 입력하면 됩니다.',
     setGithub: '오픈 소스',
-    setBasedOn: '오픈 소스 프로젝트 {{GenOffice}}(Apache License 2.0)를 바탕으로 만들었습니다.',
+    setCustomization: '포시드오피스는 이음오피스를 사내 환경에 맞추어 커스터마이징했습니다.',
+    setBasedOn: '오픈 소스 프로젝트 GenOffice(Apache License 2.0)를 바탕으로 만들었습니다.',
     setLicenses: '오픈소스 라이선스',
-    setLicensesDesc: '이 앱에 함께 들어 있는 프로그램과 글꼴의 라이선스, 저작권 고지를 봅니다.',
+    setLicensesDesc: 'PosidOffice는 이음오피스를 사내 환경에 맞추어 커스터마이징한 프로그램입니다. 이 앱에 함께 들어 있는 프로그램과 글꼴의 라이선스, 저작권 고지를 봅니다.',
     setLicensesOpen: '보기',
     setRightsContact: '상표·저작권 문의',
     setRightsContactDesc: '권리 침해 신고나 라이선스 문의는 이 주소로 보내 주세요.',
     setRightsContactSend: '메일 쓰기',
     setTrademarks:
-      'GenOffice는 Microsoft, 한글과컴퓨터, Adobe, XMind, Google, Anthropic, OpenAI와 제휴하지 않았고, 이들의 후원이나 보증을 받지 않습니다. Word·Excel·PowerPoint는 Microsoft의, 한글·HWP·HWPX는 한글과컴퓨터의, XMind는 XMind Ltd.의, Google 드라이브는 Google의, Claude는 Anthropic의, ChatGPT·Codex는 OpenAI의 상표입니다. 이 이름들은 어떤 파일을 열고 무엇과 함께 쓰는지 알리는 데만 씁니다.',
+      '이음오피스는 Microsoft, 한글과컴퓨터, Adobe, XMind, Google, Anthropic, OpenAI와 제휴하지 않았고, 이들의 후원이나 보증을 받지 않습니다. Word·Excel·PowerPoint는 Microsoft의, 한글·HWP·HWPX는 한글과컴퓨터의, XMind는 XMind Ltd.의, Google 드라이브는 Google의, Claude는 Anthropic의, ChatGPT·Codex는 OpenAI의 상표입니다. 이 이름들은 어떤 파일을 열고 무엇과 함께 쓰는지 알리는 데만 씁니다.',
     setHwpNotice:
       '한글(HWP·HWPX) 편집기는 오픈소스 프로젝트 rhwp(MIT 라이선스)를 바탕으로 만들었습니다. 본 제품은 한글과컴퓨터의 한글 문서 파일(.hwp) 공개 문서를 참고하여 개발하였습니다.',
     setDisclaimer:
-      'GenOffice는 Apache License 2.0에 따라 있는 그대로 제공되며, 어떤 보증도 하지 않습니다. AI가 만든 내용은 틀릴 수 있으니 확인한 뒤 쓰세요. 그 내용을 쓸 권리가 있는지 확인하는 일은 쓰는 사람의 몫입니다.',
+      '이음오피스는 Apache License 2.0에 따라 있는 그대로 제공되며, 어떤 보증도 하지 않습니다. AI가 만든 내용은 틀릴 수 있으니 확인한 뒤 쓰세요. 그 내용을 쓸 권리가 있는지 확인하는 일은 쓰는 사람의 몫입니다.',
     viewOnGitHub: 'GitHub에서 보기',
     setFeedback: '의견 보내기',
     setFeedbackDesc:

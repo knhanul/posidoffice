@@ -2286,66 +2286,6 @@ export function SettingsModal({
                   }
                 />
                 {RELEASE_IS_BETA && <div className="set-field-desc">{t('betaTooltip')}</div>}
-                {updateState && (
-                  <div className="set-field">
-                    <div className="set-field-text">
-                      <label className="set-field-label">{t('setUpdateAvailableLabel')}</label>
-                    </div>
-                    {updateState.phase === 'downloading' ? (
-                      <span className="set-field-value">
-                        {t('setUpdateDownloading', { percent: Math.round(updateState.percent) })}
-                      </span>
-                    ) : (
-                      <button
-                        type="button"
-                        className="set-update-btn"
-                        onClick={() => void window.aiOffice.openUpdateDialog?.()}
-                      >
-                        {updateState.phase === 'downloaded'
-                          ? t('setUpdateRestart')
-                          : t('setUpdateTo', { version: updateState.version })}
-                      </button>
-                    )}
-                  </div>
-                )}
-                <div className="set-field">
-                  <div className="set-field-text">
-                    <label className="set-field-label">{t('updateChannel')}</label>
-                  </div>
-                  <Dropdown
-                    className="set-dd"
-                    value={channel}
-                    ariaLabel={t('updateChannel')}
-                    options={CHANNEL_OPTIONS.map((opt) => ({
-                      value: opt.value,
-                      label: t(opt.labelKey),
-                    }))}
-                    onPick={(v) => {
-                      const next = v === 'beta' ? 'beta' : 'stable'
-                      setChannel(next)
-                      void window.aiOffice.setUpdateChannel(next)
-                    }}
-                  />
-                </div>
-                <div className="set-field">
-                  <div className="set-field-text">
-                    <div className="set-field-stack">
-                      <div className="set-field-label">{t('setAutoUpdateCheck')}</div>
-                      <div className="set-field-desc">{t('setAutoUpdateCheckDesc')}</div>
-                    </div>
-                  </div>
-                  <button
-                    className="set-switch"
-                    role="switch"
-                    aria-checked={autoUpdateCheckOn}
-                    aria-label={t('setAutoUpdateCheck')}
-                    onClick={() => {
-                      const next = !autoUpdateCheckOn
-                      setAutoUpdateCheckOn(next)
-                      void window.aiOffice.setAutoUpdateCheck?.(next).catch(() => {})
-                    }}
-                  />
-                </div>
                 <Field
                   label={t('setGithub')}
                   value={`github.com/${PRODUCT_REPO_SLUG}`}
@@ -2358,21 +2298,6 @@ export function SettingsModal({
                     </button>
                   }
                 />
-                <div className="set-field">
-                  <div className="set-field-text">
-                    <div className="set-field-stack">
-                      <div className="set-field-label">{t('setFeedback')}</div>
-                      <div className="set-field-desc">{t('setFeedbackDesc')}</div>
-                    </div>
-                  </div>
-                  <button
-                    className="set-btn"
-                    onClick={() => void window.aiOffice.openFeedbackSurvey?.()}
-                  >
-                    {t('feedbackOpen')}
-                  </button>
-                </div>
-                <DiagnosticsExportRow lang={lang} />
                 <div className="set-field">
                   <div className="set-field-text">
                     <div className="set-field-stack">
@@ -2389,22 +2314,8 @@ export function SettingsModal({
                 </div>
                 <div className="set-field">
                   <div className="set-field-text">
-                    <div className="set-field-stack">
-                      <div className="set-field-label">{t('setRightsContact')}</div>
-                      <div className="set-field-desc">{t('setRightsContactDesc')}</div>
-                      <div className="set-field-desc set-field-email">{PRODUCT_CONTACT_EMAIL}</div>
-                    </div>
-                  </div>
-                  <button
-                    className="set-btn"
-                    onClick={() => void window.aiOffice.openRightsContact?.()}
-                  >
-                    {t('setRightsContactSend')}
-                  </button>
-                </div>
-                <div className="set-field">
-                  <div className="set-field-text">
                     <div className="set-field-stack set-legal">
+                      <div className="set-field-desc">{t('setCustomization')}</div>
                       <div className="set-field-desc">{t('setBasedOn')}</div>
                       <div className="set-field-desc">{t('setHwpNotice')}</div>
                       <div className="set-field-desc">{t('setTrademarks')}</div>

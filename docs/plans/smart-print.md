@@ -1,6 +1,6 @@
 # 스마트 인쇄 계획
 
-상태: **확정, 1단계 구현됨**(2026-11-30). 결정 [0141](../tracking/decisions/0141-advanced-print-layout.md), [0158](../tracking/decisions/0158-rust-print-layout-wasm.md), [0163](../tracking/decisions/0163-print-upgrade-destination-preview-overlays.md) 위에 화면 층만 더한다. 구현을 시작할 때 "정한 것"을 결정 기록으로 옮기고, 단계마다 이 문서를 고친다.
+상태: **확정, 1·2단계 구현됨**(2026-11-30). 결정 [0141](../tracking/decisions/0141-advanced-print-layout.md), [0158](../tracking/decisions/0158-rust-print-layout-wasm.md), [0163](../tracking/decisions/0163-print-upgrade-destination-preview-overlays.md) 위에 화면 층만 더한다. 구현을 시작할 때 "정한 것"을 결정 기록으로 옮기고, 단계마다 이 문서를 고친다.
 
 ## 1. 무엇을 하려는가
 
@@ -74,13 +74,13 @@ matchPreset(options)   → { id, adjusted } | { id: 'custom' }
 
 ## 7. 단계
 
-| 단계    | 범위                    | 내용                                                                                                                                                                                                                              |
-| ------- | ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1       | `packages/print-layout` | **구현됨.** `src/presets.ts`(`PRINT_PRESETS`, `applyPrintPreset`, `matchPrintPreset`, `printPresetsFor(capabilities)`)를 `./plan`에서 내보낸다. 상대 경로만 가져온다(`tests/plan-imports.test.ts`). `tests/presets.test.ts`       |
-| 2       | `packages/ui`           | `PrintPresetCards`(주요 4개 + 더 보기, 키보드 이동, `role="radiogroup"`)를 만든다. `PrintLayoutPanel`의 배치 방식 라디오와 세부 값을 "고급 설정" 접기 안으로 옮긴다. `custom`·`adjusted` 표시를 붙이고, 카드 아이콘 도식을 그린다 |
-| 3       | 10개 편집기             | 각 인쇄 창에서 `PrintPresetCards`가 패널 맨 위에 오는지 확인한다. 엑셀·마크다운·슬라이드의 `capabilities` 분기, 한글 인쇄 미리보기(`apps/hwp/.../PrintPreview.tsx`)의 자리 배치를 맞춘다                                          |
-| 4       | 문구·도움말·검사        | 22개 언어(`tr` 포함)의 카드 제목, 설명, "더 보기", "고급 설정", "조정됨", "사용자 지정" 문구를 채운다. 도움말의 인쇄 항목을 고친다. 결정 기록을 쓰고 E2E(`e2e/print-layout.spec.ts`)를 늘린다. 전체 검사                          |
-| 5(선택) | `QuickPrintButton`      | `▾` 메뉴에 "모아찍기로 인쇄 미리보기" 같은 카드 바로 가기를 넣는다. 바로 인쇄는 하지 않고 미리보기 창을 그 카드로 연다. 1~4단계 뒤에 쓰임새를 보고 정한다                                                                         |
+| 단계    | 범위                    | 내용                                                                                                                                                                                                                                          |
+| ------- | ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1       | `packages/print-layout` | **구현됨.** `src/presets.ts`(`PRINT_PRESETS`, `applyPrintPreset`, `matchPrintPreset`, `printPresetsFor(capabilities)`)를 `./plan`에서 내보낸다. 상대 경로만 가져온다(`tests/plan-imports.test.ts`). `tests/presets.test.ts`                   |
+| 2       | `packages/ui`           | **구현됨.** `PrintPresetCards`(주요 4개 + 더 보기, 키보드 이동, `role="radiogroup"`)를 만든다. `PrintLayoutPanel`의 배치 방식 라디오와 세부 값을 "고급 설정" 접기 안으로 옮긴다. `custom`·`adjusted` 표시를 붙이고, 카드 아이콘 도식을 그린다 |
+| 3       | 10개 편집기             | 각 인쇄 창에서 `PrintPresetCards`가 패널 맨 위에 오는지 확인한다. 엑셀·마크다운·슬라이드의 `capabilities` 분기, 한글 인쇄 미리보기(`apps/hwp/.../PrintPreview.tsx`)의 자리 배치를 맞춘다                                                      |
+| 4       | 문구·도움말·검사        | 카드 문구(22개 언어, `tr` 포함)는 2단계에서 채웠다. 번역 다듬기는 여기서 한다. 도움말의 인쇄 항목을 고친다. 결정 기록을 쓰고 E2E(`e2e/print-layout.spec.ts`, 2단계에서 카드·고급 설정 접기에 맞춰 고침, 아직 실행 안 함)를 늘린다. 전체 검사  |
+| 5(선택) | `QuickPrintButton`      | `▾` 메뉴에 "모아찍기로 인쇄 미리보기" 같은 카드 바로 가기를 넣는다. 바로 인쇄는 하지 않고 미리보기 창을 그 카드로 연다. 1~4단계 뒤에 쓰임새를 보고 정한다                                                                                     |
 
 ## 8. 검사
 

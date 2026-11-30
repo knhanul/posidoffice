@@ -306,6 +306,125 @@ describe('PrintLayoutPanel', () => {
   })
 })
 
+describe('PrintPresetCards in the panel', () => {
+  const cardIds = () => $$('button[data-pl="preset"]').map((b) => b.dataset.preset)
+  const chosen = () =>
+    $$('button[data-pl="preset"]')
+      .filter((b) => b.getAttribute('aria-checked') === 'true')
+      .map((b) => b.dataset.preset)
+  const card = (id: string) => $<HTMLButtonElement>(`button[data-preset="${id}"]`)
+  const advanced = () => $<HTMLDetailsElement>('details[data-pl="advanced"]')!
+
+  it('opens on the normal card with four primary cards and folded advanced settings', () => {
+    mount()
+    expect(cardIds()).toEqual(['normal', 'nup2', 'enlarge-a3', 'booklet'])
+    expect(chosen()).toEqual(['normal'])
+    expect(advanced().open).toBe(false)
+    expect($('[role="radiogroup"]')).not.toBeNull()
+    expect(card('normal')!.tabIndex).toBe(0)
+    expect(card('nup2')!.tabIndex).toBe(-1)
+  })
+
+  it('shows the other cards behind more', () => {
+    mount()
+    click($('button[data-pl="presets-more"]'))
+    expect(cardIds()).toEqual([
+      'normal',
+      'nup2',
+      'enlarge-a3',
+      'booklet',
+      'fit-a4',
+      'nup4',
+      'poster',
+      'labels',
+      'save-paper',
+    ])
+    expect($('button[data-pl="presets-more"]')?.textContent).toBe('Less')
+  })
+
+  it('applies a card from the defaults and follows edits in the advanced settings', () => {
+    mount()
+    click(card('nup2'))
+    expect(latest.mode).toBe('nup')
+    expect(latest.nup.count).toBe(2)
+    expect(chosen()).toEqual(['nup2'])
+    click($('input[data-pl="grayscale"]'))
+    expect(chosen()).toEqual(['save-paper'])
+    expect($('[data-pl="preset-notice-grayscale-raster"]')).not.toBeNull()
+    click($('input[data-pl="reverse"]'))
+    expect($('[data-pl="preset-adjusted"]')?.textContent).toBe('Adjusted')
+    click(card('normal'))
+    expect(latest).toEqual(createDefaultOptions())
+    expect($('[data-pl="system-note"]')).toBeNull()
+  })
+
+  it('keeps the advanced settings open while no card matches', () => {
+    mount()
+    click(card('nup2'))
+    setValue($<HTMLSelectElement>('select[data-pl="nup-count"]')!, '6')
+    expect(chosen()).toEqual([])
+    expect($('[data-pl="preset-custom"]')).not.toBeNull()
+    expect(advanced().open).toBe(true)
+  })
+
+  it('opens the advanced settings for cards that need a choice there', () => {
+    mount()
+    click($('button[data-pl="presets-more"]'))
+    click(card('labels'))
+    expect(latest.mode).toBe('labels')
+    expect(advanced().open).toBe(true)
+  })
+
+  it('shows the booklet duplex notice with the booklet card', () => {
+    mount()
+    click(card('booklet'))
+    expect($('[data-pl="preset-notice-booklet-duplex"]')?.textContent).toBe(
+      'Print double-sided and flip on the short edge.',
+    )
+  })
+
+  it('moves between cards with the arrow keys', () => {
+    mount()
+    act(() => {
+      card('normal')!.focus()
+      card('normal')!.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }),
+      )
+    })
+    expect(latest.mode).toBe('nup')
+    expect(document.activeElement).toBe(card('nup2'))
+  })
+
+  it('hides paper cards where the editor owns paper and fit', () => {
+    mount({ capabilities: { showPaperAndFit: false } })
+    click($('button[data-pl="presets-more"]'))
+    expect(cardIds()).not.toContain('enlarge-a3')
+    expect(cardIds()).not.toContain('fit-a4')
+  })
+
+  it('leaves only the normal card usable while layouts are blocked', () => {
+    mount({ capabilities: { showPaperAndFit: true, layoutBlockedReason: 'Handouts' } })
+    const enabled = $$<HTMLButtonElement>('button[data-pl="preset"]')
+      .filter((b) => !b.disabled)
+      .map((b) => b.dataset.preset)
+    expect(enabled).toEqual(['normal'])
+    expect($('[data-pl="blocked"]')?.textContent).toBe('Handouts')
+  })
+
+  it('keeps the document title and date the editor supplies', () => {
+    const initial = createDefaultOptions()
+    initial.headerFooter = {
+      ...initial.headerFooter,
+      documentTitle: 'Report',
+      dateText: '2026-11-30',
+    }
+    mount({ initial })
+    click(card('booklet'))
+    expect(latest.headerFooter.documentTitle).toBe('Report')
+    expect(latest.headerFooter.dateText).toBe('2026-11-30')
+  })
+})
+
 describe('usePrintLayoutOptions', () => {
   function Dialog({ open }: { open: boolean }) {
     const [value, setValue] = usePrintLayoutOptions(open)

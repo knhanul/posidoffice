@@ -1,6 +1,6 @@
 # 스마트 인쇄 계획
 
-상태: **확정, 1·2단계 구현됨**(2026-11-30). 결정 [0141](../tracking/decisions/0141-advanced-print-layout.md), [0158](../tracking/decisions/0158-rust-print-layout-wasm.md), [0163](../tracking/decisions/0163-print-upgrade-destination-preview-overlays.md) 위에 화면 층만 더한다. 구현을 시작할 때 "정한 것"을 결정 기록으로 옮기고, 단계마다 이 문서를 고친다.
+상태: **확정, 1·2단계 구현됨**(2026-11-30). 결정 [0141](../tracking/decisions/0141-advanced-print-layout.md), [0158](../tracking/decisions/0158-rust-print-layout-wasm.md), [0163](../tracking/decisions/0163-print-upgrade-destination-preview-overlays.md) 위에 화면 층만 더한다. "정한 것"은 결정 기록 [0177](../tracking/decisions/0177-smart-print-preset-cards.md)에 옮겼다.
 
 ## 1. 무엇을 하려는가
 

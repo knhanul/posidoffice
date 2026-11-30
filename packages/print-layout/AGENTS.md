@@ -5,6 +5,7 @@
 편집기들이 함께 쓰는 고급 인쇄 배치다. 선택지의 모양과 기본값, 면 배치 계획(화면에서도 쓰는 `./plan`), 인쇄 작업 PDF의 쪽을 다시 놓는 일(한 장에 여러 쪽·쪽 테두리, 소책자, 포스터·타일 좌표, 라벨, 홀짝, 역순, 배율 4모드, 용지 방향 강제), 최종 출력 면 오버레이(워터마크·머리글/바닥글) 스탬프, PNG/JPG/ZIP 그림 내보내기와 온디맨드 미리보기를 맡는다. 결정 0141, 0158, 0163.
 
 - `./plan`(`src/plan.ts`): 선택지 형과 값 목록, `createDefaultOptions`, `isDefaultOptions`(새 길로 갈지), `changesSheetArrangement`(면 배치가 바뀌는지), `needsLivePreview`(실제 미리보기가 필요한지), `hasFaceOverlays`, `validateOptions`, `validateImageExportOptions`, 라벨 규격 목록과 `validateLabelSpec`, 용지 크기, `planSheets`(면 계획).
+- 스마트 인쇄 내장 프리셋(`src/presets.ts`, `./plan`에서 내보냄): `PRINT_PRESETS`, `applyPrintPreset`(기본값 위에 프리셋 값), `matchPrintPreset`(옵션에서 골라진 카드를 계산, 저장하지 않음), `printPresetsFor`(편집기 능력에 따른 카드 목록). 화면 문구는 없다. `docs/plans/smart-print.md`.
 - `.`(`src/index.ts`): `./plan`의 모든 것과 `arrangePrintJob`(인쇄 작업 PDF → 배치한 PDF), `applyPdfOverlays`(투명 PNG 오버레이 스탬프), `readJobPageSizes`, 뒷단 전용 모듈(`src/backend.ts`): PDFium으로 쪽 그림 만들기(`rasterizePdf`, `rasterDpiFor`, `faceIndices` 온디맨드 지원), 회색 그림 PDF(`grayscalePdf`), 인쇄용 가로 면 돌리기, 작업 스레드에서 도는 그림 작업(`runRasterJob`, `serveRasterJob` — `arrange`·`preview-arranged`·`save-images` 포함), PNG/JPEG 인코딩(`encodePng`, `encodeJpeg`, `encodeBgrxToJpeg`), UTF-8 STORE ZIP 묶기(`buildStoreZip`).
 
 ## 맡지 않는 것 (경계)
@@ -17,7 +18,7 @@
 
 ## 항상 지켜야 하는 것
 
-- `./plan`이 끌어오는 파일(`plan.ts`, `errors.ts`, `geometry.ts`, `paper.ts`, `labels.ts`, `options.ts`, `sheet-plan.ts`)은 이 패키지 안의 상대 경로만 가져온다. Node 내장 모듈, Electron, pdf-lib를 넣지 않는다. 화면 번들에 그대로 들어간다. `tests/plan-imports.test.ts`가 가져오기 나무를 따라가며 지킨다. pdf-lib·PDFium·Node 모듈은 뒷단 전용 모듈(`arrange.ts`, `grayscale.ts`, `raster*.ts`, `pdfium.ts`, `png.ts`)에서만 쓰고, `./plan`에서 그것들을 가져오지 않는다.
+- `./plan`이 끌어오는 파일(`plan.ts`, `errors.ts`, `geometry.ts`, `paper.ts`, `labels.ts`, `options.ts`, `sheet-plan.ts`, `presets.ts`)은 이 패키지 안의 상대 경로만 가져온다. Node 내장 모듈, Electron, pdf-lib를 넣지 않는다. 화면 번들에 그대로 들어간다. `tests/plan-imports.test.ts`가 가져오기 나무를 따라가며 지킨다. pdf-lib·PDFium·Node 모듈은 뒷단 전용 모듈(`arrange.ts`, `grayscale.ts`, `raster*.ts`, `pdfium.ts`, `png.ts`)에서만 쓰고, `./plan`에서 그것들을 가져오지 않는다.
 - `isDefaultOptions`가 보는 값은 spec 3절의 일곱 가지(배치 방식, 면 고르기, 역순, 용지, 용지에 맞춰 줄이기, 회색조, dpi)뿐이다. 고르지 않은 배치 방식의 하위 값(쪽 수, 포스터 장 수 등)은 보지 않는다. 이 목록을 바꾸면 모든 편집기의 "지금 경로로 찍는가"가 바뀐다.
 - 선택지가 면 배치를 바꾸지 않으면(`changesSheetArrangement`가 거짓: 기본값이거나 회색조·dpi만 바꿈) `arrangePrintJob`은 받은 바이트를 그대로 돌려준다. 다시 쓰지 않는다.
 - 쪽은 그림으로 바꾸지 않는다. 원래 쪽을 폼 XObject로 넣어(`embedPages`) 글자는 글자로 남는다. 칸마다 칸 상자로 잘라(clip) 그린다.
@@ -60,4 +61,5 @@
 - `tests/arrange.test.ts`는 시험 안에서 pdf-lib로 인쇄 작업 PDF를 만든다. 쪽마다 가운데에 표식(`P1`…), 회전 전 왼쪽 아래 구석에 작은 표식(`Q1`…)을 글자 원점이 그 자리에 오게 쓴다. 결과는 PDF.js(`pdfjs-dist/legacy/build/pdf.mjs`)의 글자 위치로 면 수, 면 크기, 어느 칸에 어느 쪽이 있는지 판정한다. 구석 표식으로 배율과 회전을 본다.
 - PDF.js는 쪽 밖에 놓인 글자를 글자 목록에서 뺀다. 포스터 조각처럼 표식이 면 밖에 오는 경우는 "없음"을 확인한다(`expectAtOrOff`).
 - 재단선은 결과 쪽의 내용 스트림을 풀어 `m … l` 선을 읽어 확인한다(`readLines`).
+- `tests/presets.test.ts`는 모든 프리셋이 값 검사를 그대로 통과하는지, `normal`만 기본 인쇄 경로인지, 카드 계산(`adjusted`, `custom`, 더 구체적인 카드 우선)과 편집기 능력별 카드 목록을 본다.
 - `tests/plan.test.ts`는 PDF 없이 계획과 값 검사를 본다. 소책자 순서, 칸 모양, 홀짝·역순, 까닭 코드, 라벨 규격이 종이 안에 드는지가 여기 있다.

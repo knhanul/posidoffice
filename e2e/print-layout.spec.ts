@@ -201,7 +201,11 @@ test.describe('advanced print layout', () => {
       await expect(dialog.locator('[data-print="selection-state"]')).toHaveCount(0)
       await expect(dialog.locator('.print-page-count')).toHaveText(/^1\D/)
 
-      await panel.locator('input[data-pl="mode"][value="nup"]').check()
+      await panel.locator('button[data-preset="nup2"]').click()
+      await expect(panel.locator('button[data-preset="nup2"]')).toHaveAttribute(
+        'aria-checked',
+        'true',
+      )
       await expect(panel.locator('select[data-pl="nup-count"]')).toHaveValue('2')
       await expect(panel.locator('[data-pl="system-note"]')).toBeVisible()
       await expect(panel.locator('[data-pl="issue"]')).toHaveCount(0)
@@ -258,8 +262,8 @@ test.describe('advanced print layout', () => {
       const panel = dialog.locator('.gs-pl')
       await expect(panel.locator('[data-pl="save-pdf"]')).toHaveCount(0)
 
-      await panel.locator('input[data-pl="mode"][value="booklet"]').check()
-      await expect(panel.locator('[data-pl="booklet-hint"]')).toBeVisible()
+      await panel.locator('button[data-preset="booklet"]').click()
+      await expect(panel.locator('[data-pl="preset-notice-booklet-duplex"]')).toBeVisible()
       const dest = dialog.locator('select[data-print="printer"]')
       await dest.selectOption(SAVE_PDF_DEST)
       const save = dialog.locator('[data-print-confirm]')
@@ -276,6 +280,7 @@ test.describe('advanced print layout', () => {
 
       // grayscale: the same faces, each one gray picture and no text
       await expect(save).toBeEnabled({ timeout: 30_000 })
+      await panel.locator('[data-pl="advanced-toggle"]').click()
       await panel.locator('input[data-pl="grayscale"]').check()
       await expect(dialog.locator('[data-pl="gray-note"]')).toBeVisible()
       await save.click()
@@ -323,7 +328,9 @@ test.describe('advanced print layout', () => {
       await expect(dialog.locator('input[data-pl="range"][value="all"]')).toBeChecked()
       await expect(dialog.locator('[data-pl="save-pdf"]')).toHaveCount(0)
 
-      await dialog.locator('input[data-pl="mode"][value="poster"]').check()
+      await dialog.locator('button[data-pl="presets-more"]').click()
+      await dialog.locator('button[data-preset="poster"]').click()
+      await expect(dialog.locator('details[data-pl="advanced"]')).toHaveAttribute('open', '')
       await expect(dialog.locator('input[data-pl="poster-cols"]')).toHaveValue('2')
       await expect(dialog.locator('input[data-pl="poster-rows"]')).toHaveValue('2')
       await expect(dialog.locator('[data-pl="issue"]')).toHaveCount(0)
@@ -372,12 +379,18 @@ test.describe('advanced print layout', () => {
       await expect(dialog).toBeVisible()
       const panel = dialog.locator('.gs-pl')
       await expect(panel).toBeVisible()
+      await expect(panel.locator('button[data-preset="normal"]')).toHaveAttribute(
+        'aria-checked',
+        'true',
+      )
+      await expect(panel.locator('details[data-pl="advanced"]')).not.toHaveAttribute('open', '')
       await expect(panel.locator('input[data-pl="mode"][value="single"]')).toBeChecked()
       for (const pl of ['save-pdf', 'preview', 'system-note', 'gray-note']) {
         await expect(panel.locator(`[data-pl="${pl}"]`), pl).toHaveCount(0)
       }
 
       // one option on shows the arranged route; turned off again it is gone
+      await panel.locator('[data-pl="advanced-toggle"]').click()
       const reverse = panel.locator('input[data-pl="reverse"]')
       await reverse.check()
       await expect(panel.locator('[data-pl="system-note"]')).toBeVisible()

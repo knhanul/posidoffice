@@ -60,6 +60,7 @@ export {
   type PrintLayoutJob,
   type PrintLayoutPanelProps,
 } from './PrintLayoutPanel'
+export { pickPrintPreset, PrintPresetCards, type PrintPresetCardsProps } from './PrintPresetCards'
 export { PrintLayoutSchematic, type PrintLayoutSchematicProps } from './PrintLayoutSchematic'
 export {
   ArrangedPreview,

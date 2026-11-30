@@ -6,3 +6,4 @@ export { isPaperName, PAPER_NAMES, PAPER_SIZES_MM, paperSizePt, type PaperName }
 export * from './labels'
 export * from './options'
 export * from './sheet-plan'
+export * from './presets'

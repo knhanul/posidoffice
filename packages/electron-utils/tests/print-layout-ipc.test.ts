@@ -318,6 +318,8 @@ describe('shared label grid store', () => {
     expect(second).toBe(first)
     expect(third).toBe(first)
     expect(ipc.registrations).toEqual([
+      PRINT_LAYOUT_SHARED_CHANNELS.presetsGet,
+      PRINT_LAYOUT_SHARED_CHANNELS.presetsSet,
       PRINT_LAYOUT_SHARED_CHANNELS.labelSpecGet,
       PRINT_LAYOUT_SHARED_CHANNELS.labelSpecSet,
       PRINT_LAYOUT_SHARED_CHANNELS.listPrinters,
@@ -354,5 +356,18 @@ describe('shared label grid store', () => {
     expect(
       await ipc.invoke(PRINT_LAYOUT_SHARED_CHANNELS.labelSpecSet, event, { ...spec, rows: 0 }),
     ).toMatchObject({ ok: false, code: 'label-spec-invalid' })
+
+    // saved print presets: checked on the way in, stored beside the label grid
+    expect(await ipc.invoke(PRINT_LAYOUT_SHARED_CHANNELS.presetsGet, event)).toEqual([])
+    const booklet = { ...createDefaultOptions(), mode: 'booklet' as const }
+    const stored = (await ipc.invoke(PRINT_LAYOUT_SHARED_CHANNELS.presetsSet, event, [
+      { name: ' Booklet ', options: booklet },
+      { name: 'Broken', options: { mode: 'nope' } },
+    ])) as { ok: boolean; presets: { name: string; options: { mode: string } }[] }
+    expect(stored.ok).toBe(true)
+    expect(stored.presets.map((p) => [p.name, p.options.mode])).toEqual([['Booklet', 'booklet']])
+    const again = (await ipc.invoke(PRINT_LAYOUT_SHARED_CHANNELS.presetsGet, event)) as unknown[]
+    expect(again).toEqual(stored.presets)
+    expect(existsSync(join(dir, mod.PRINT_PRESETS_FILE_NAME))).toBe(true)
   })
 })

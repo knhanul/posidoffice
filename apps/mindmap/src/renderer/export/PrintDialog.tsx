@@ -21,6 +21,7 @@ import {
   type PrintLabelSpecStore,
   type PrintLayoutProgress,
   type SimplePrintDialogProps,
+  printPresetStoreFor,
 } from '@genoffice/ui'
 import { translateIn } from '../i18n/locale'
 import type { MindmapExportApi, MindmapPrintJob } from '../../shared/ipc'
@@ -211,6 +212,7 @@ export function MapPrintDialog(props: MapPrintDialogProps): ReactElement {
         onClose()
       }}
       labelSpecStore={labelSpecStore}
+      presetStore={printPresetStoreFor(printLayout)}
       onPreviewFaces={printLayout.previewFaces ? previewFaces : undefined}
       onClosePreview={printLayout.closePreview ? closePreview : undefined}
       onPreviewRequest={preview}

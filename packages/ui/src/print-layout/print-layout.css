@@ -975,3 +975,101 @@
   cursor: default;
   opacity: 0.5;
 }
+
+/* Smart print sections: purpose cards, expected result, settings */
+.gs-pl-box {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 8px 10px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.gs-pl-box-title {
+  padding: 0 4px;
+  font-weight: 600;
+}
+
+.gs-pl-preset-chosen {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.gs-pl-preset-more::after {
+  content: ' ▾';
+}
+
+.gs-pl-preset-more[aria-expanded='true']::after {
+  content: ' ▴';
+}
+
+.gs-pl-result-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.gs-pl-result-pics {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  color: var(--text-dim);
+}
+
+.gs-pl-result-arrow {
+  font-size: 14px;
+}
+
+.gs-pl-result-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.gs-pl-result-problem {
+  color: var(--color-error);
+}
+
+.gs-pl-settings > .gs-pl-advanced {
+  border-style: solid;
+  background: transparent;
+}
+
+.gs-pl-settings > .gs-pl-advanced > .gs-pl-details-summary {
+  justify-content: center;
+  border-radius: 8px;
+}
+
+.gs-pl-settings > .gs-pl-advanced > .gs-pl-details-summary:hover {
+  background: var(--bg-hover);
+}
+
+/* Preset dropdown with save and delete */
+.gs-pl-preset-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.gs-pl-preset-bar-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.gs-pl-preset-bar-row > select,
+.gs-pl-preset-bar-row > input {
+  flex: 1;
+  min-width: 0;
+}

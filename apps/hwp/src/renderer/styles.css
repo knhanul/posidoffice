@@ -781,6 +781,16 @@ body {
   margin: auto;
 }
 
+/* the live preview fits its faces to the pane, so it takes the pane's whole box */
+.hwp-preview-schematic.live {
+  display: flex;
+  flex-direction: column;
+  align-self: stretch;
+  width: 100%;
+  min-height: 0;
+  margin: 0;
+}
+
 .hwp-preview-layout {
   width: 300px;
   overflow: auto;

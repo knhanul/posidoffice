@@ -5,8 +5,12 @@ import {
   createDefaultOptions,
   hasFaceOverlays,
   isDefaultOptions,
+  validateOptions,
   type PrintLayoutOptions,
 } from './options'
+import type { PageSize } from './geometry'
+import { PAPER_NAMES, paperSizePt, type PaperName } from './paper'
+import { planSheets } from './sheet-plan'
 
 export const PRINT_PRESET_IDS = [
   'normal',
@@ -158,7 +162,9 @@ function valueAt(o: PrintLayoutOptions, key: MatchKey): unknown {
 
 /**
  * Route-affecting values (the ones isDefaultOptions looks at) that differ from
- * the defaults and that the matched preset does not itself define.
+ * the defaults and that the matched preset does not itself define. Paper is
+ * left out: it sits in the panel's visible settings next to the cards, so
+ * choosing it is part of using a card, not a hidden change.
  */
 function isAdjusted(o: PrintLayoutOptions, preset: PrintPreset): boolean {
   const d = createDefaultOptions()
@@ -167,7 +173,6 @@ function isAdjusted(o: PrintLayoutOptions, preset: PrintPreset): boolean {
   return (
     o.sides !== d.sides ||
     o.reverse !== d.reverse ||
-    (!defines('paper') && o.paper !== d.paper) ||
     (!defines('scaling') && scalingChanged) ||
     o.orientation !== d.orientation ||
     (!defines('grayscale') && o.grayscale !== d.grayscale) ||
@@ -189,4 +194,200 @@ export function matchPrintPreset(o: PrintLayoutOptions): PrintPresetMatch {
   const best = candidates[0]
   if (!best) return { id: 'custom', adjusted: false }
   return { id: best.id, adjusted: isAdjusted(o, best) }
+}
+
+// ── Preset dropdown: built-in full option sets and the user's saved ones ──
+
+export const PRINT_QUICK_PRESET_IDS = [
+  'a4-normal',
+  'a4-to-a3',
+  'a4-split-2',
+  'a4-split-4',
+  'a4-nup-2',
+  'a4-nup-4',
+] as const
+export type PrintQuickPresetId = (typeof PRINT_QUICK_PRESET_IDS)[number]
+
+export interface PrintQuickPreset {
+  id: PrintQuickPresetId
+  patch: (o: PrintLayoutOptions) => PrintLayoutOptions
+}
+
+/** Built-in dropdown entries. All pick a paper, so editors that own paper do not list them. */
+export const PRINT_QUICK_PRESETS: readonly PrintQuickPreset[] = [
+  { id: 'a4-normal', patch: (o) => ({ ...o, paper: 'A4', scaling: 'shrink', fitToPaper: true }) },
+  { id: 'a4-to-a3', patch: (o) => ({ ...o, paper: 'A3', scaling: 'fit', fitToPaper: false }) },
+  {
+    id: 'a4-split-2',
+    patch: (o) => ({
+      ...o,
+      mode: 'poster',
+      paper: 'A4',
+      poster: { ...o.poster, cols: 2, rows: 1 },
+    }),
+  },
+  {
+    id: 'a4-split-4',
+    patch: (o) => ({
+      ...o,
+      mode: 'poster',
+      paper: 'A4',
+      poster: { ...o.poster, cols: 2, rows: 2 },
+    }),
+  },
+  {
+    id: 'a4-nup-2',
+    patch: (o) => ({ ...o, mode: 'nup', paper: 'A4', nup: { ...o.nup, count: 2 } }),
+  },
+  {
+    id: 'a4-nup-4',
+    patch: (o) => ({ ...o, mode: 'nup', paper: 'A4', nup: { ...o.nup, count: 4 } }),
+  },
+]
+
+export function applyPrintQuickPreset(id: PrintQuickPresetId): PrintLayoutOptions {
+  const p = PRINT_QUICK_PRESETS.find((q) => q.id === id)
+  if (!p) throw new Error(`unknown print quick preset: ${String(id)}`)
+  return p.patch(createDefaultOptions())
+}
+
+/** Longest preset name kept, and most presets kept, in the saved list. */
+export const SAVED_PRINT_PRESET_NAME_MAX = 40
+export const SAVED_PRINT_PRESETS_MAX = 50
+
+export interface SavedPrintPreset {
+  name: string
+  options: PrintLayoutOptions
+}
+
+/**
+ * What a saved preset keeps: the options without the values that belong to one
+ * document (header/footer title and date, the label repeat page and start
+ * cell) and without a watermark picture (it would bloat the store; a picture
+ * watermark falls back to none).
+ */
+export function presetOptionsForSaving(o: PrintLayoutOptions): PrintLayoutOptions {
+  const d = createDefaultOptions()
+  const imageMark = o.watermark.kind === 'image'
+  return {
+    ...o,
+    nup: { ...o.nup },
+    booklet: { ...o.booklet },
+    poster: { ...o.poster },
+    labels: { ...o.labels, repeatPage: d.labels.repeatPage, startCell: d.labels.startCell },
+    watermark: imageMark
+      ? { ...o.watermark, kind: 'none', imageDataUrl: undefined }
+      : { ...o.watermark, imageDataUrl: undefined },
+    headerFooter: { ...o.headerFooter, documentTitle: undefined, dateText: undefined },
+  }
+}
+
+/** Trimmed, length-limited name, or null when nothing is left. */
+export function cleanPresetName(name: unknown): string | null {
+  if (typeof name !== 'string') return null
+  const trimmed = name.replace(/\s+/g, ' ').trim().slice(0, SAVED_PRINT_PRESET_NAME_MAX)
+  return trimmed.length > 0 ? trimmed : null
+}
+
+/**
+ * Saved presets read back from storage: each entry's options checked like any
+ * options from outside, unnamed or failing entries dropped, later duplicates of
+ * a name dropped, at most SAVED_PRINT_PRESETS_MAX kept.
+ */
+export function cleanSavedPresets(input: unknown): SavedPrintPreset[] {
+  if (!Array.isArray(input)) return []
+  const out: SavedPrintPreset[] = []
+  const seen = new Set<string>()
+  for (const entry of input) {
+    if (out.length >= SAVED_PRINT_PRESETS_MAX) break
+    if (!entry || typeof entry !== 'object') continue
+    const name = cleanPresetName((entry as { name?: unknown }).name)
+    if (!name || seen.has(name)) continue
+    // the job is not known here; any page count passes the per-job checks
+    const checked = validateOptions(
+      (entry as { options?: unknown }).options,
+      Number.MAX_SAFE_INTEGER,
+    )
+    if (!checked.ok) continue
+    seen.add(name)
+    out.push({ name, options: presetOptionsForSaving(checked.options) })
+  }
+  return out
+}
+
+/** The list with `preset` added, replacing one of the same name, newest last. */
+export function withSavedPreset(
+  list: readonly SavedPrintPreset[],
+  preset: SavedPrintPreset,
+): SavedPrintPreset[] {
+  const rest = list.filter((p) => p.name !== preset.name)
+  return [...rest, { name: preset.name, options: presetOptionsForSaving(preset.options) }].slice(
+    -SAVED_PRINT_PRESETS_MAX,
+  )
+}
+
+// ── Expected result line ("A4 2 pages -> A3 1 sheet") ──
+
+/** The named paper a size is (either way round, within 2 pt), or null. */
+export function paperNameOf(size: PageSize): PaperName | null {
+  for (const name of PAPER_NAMES) {
+    const p = paperSizePt(name)
+    const same = (a: number, b: number) => Math.abs(a - b) <= 2
+    if (
+      (same(size.widthPt, p.widthPt) && same(size.heightPt, p.heightPt)) ||
+      (same(size.widthPt, p.heightPt) && same(size.heightPt, p.widthPt))
+    ) {
+      return name
+    }
+  }
+  return null
+}
+
+export interface PrintResultSide {
+  /** the one paper every page or face is, null when sizes differ or none is named */
+  paper: PaperName | null
+  /** true when the sizes differ */
+  mixed: boolean
+  /** pages in, or physical sheets out (a booklet's two faces share one sheet) */
+  count: number
+}
+
+export interface PrintResultSummary {
+  source: PrintResultSide
+  result: PrintResultSide
+}
+
+function sideOf(sizes: readonly PageSize[], count: number): PrintResultSide {
+  const names = sizes.map(paperNameOf)
+  const first = names[0] ?? null
+  const mixed = sizes.some(
+    (s) =>
+      Math.abs(Math.max(s.widthPt, s.heightPt) - Math.max(sizes[0]!.widthPt, sizes[0]!.heightPt)) >
+        2 ||
+      Math.abs(Math.min(s.widthPt, s.heightPt) - Math.min(sizes[0]!.widthPt, sizes[0]!.heightPt)) >
+        2,
+  )
+  return { paper: mixed ? null : first, mixed, count }
+}
+
+/**
+ * What goes in and what comes out for these options, or null when the pages
+ * are not known yet or the options cannot be planned (the panel shows the
+ * problem instead).
+ */
+export function summarizePrintResult(
+  pages: readonly PageSize[] | null | undefined,
+  options: PrintLayoutOptions,
+): PrintResultSummary | null {
+  if (!pages || pages.length === 0) return null
+  let faces: { width: number; height: number }[]
+  try {
+    faces = planSheets(pages, options).output
+  } catch {
+    return null
+  }
+  if (faces.length === 0) return null
+  const faceSizes = faces.map((f) => ({ widthPt: f.width, heightPt: f.height }))
+  const sheets = options.mode === 'booklet' ? Math.ceil(faces.length / 2) : faces.length
+  return { source: sideOf(pages, pages.length), result: sideOf(faceSizes, sheets) }
 }

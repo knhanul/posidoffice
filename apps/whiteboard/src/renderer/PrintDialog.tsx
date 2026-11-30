@@ -9,6 +9,7 @@ import {
   type PrintLayoutProgress,
   type SimplePrintDialogProps,
   type SimplePrintRange,
+  printPresetStoreFor,
 } from '@genoffice/ui'
 import type {
   ImageExportOptions,
@@ -240,6 +241,7 @@ export function WhiteboardPrintDialog(props: WhiteboardPrintDialogProps): ReactE
         onClose()
       }}
       labelSpecStore={labelSpecStore}
+      presetStore={printPresetStoreFor(printLayout)}
       onPreviewFaces={printLayout.previewFaces ? previewFaces : undefined}
       onClosePreview={printLayout.closePreview ? closePreview : undefined}
       onPreviewRequest={onPreviewRequest}

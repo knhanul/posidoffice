@@ -60,7 +60,20 @@ export {
   type PrintLayoutJob,
   type PrintLayoutPanelProps,
 } from './PrintLayoutPanel'
-export { pickPrintPreset, PrintPresetCards, type PrintPresetCardsProps } from './PrintPresetCards'
+export {
+  pickPrintPreset,
+  PrintPresetCards,
+  withEditorValues,
+  type PrintPresetCardsProps,
+} from './PrintPresetCards'
+export {
+  PrintPresetBar,
+  printPresetStoreFor,
+  type PrintPresetBarProps,
+  type PrintPresetBridge,
+  type PrintPresetStore,
+} from './PrintPresetBar'
+export { PrintResultSummary, type PrintResultSummaryProps } from './PrintResultSummary'
 export { PrintLayoutSchematic, type PrintLayoutSchematicProps } from './PrintLayoutSchematic'
 export {
   ArrangedPreview,

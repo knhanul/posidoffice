@@ -21,7 +21,7 @@ import {
 import { printLayoutText, type PrintLayoutStringKey } from '../strings-print-layout'
 import { normalizePanelOptions, type PrintLayoutCapabilities } from './model'
 
-const TITLE_KEYS: Record<PrintPresetId, PrintLayoutStringKey> = {
+export const PRESET_TITLE_KEYS: Record<PrintPresetId, PrintLayoutStringKey> = {
   normal: 'presetNormal',
   nup2: 'presetNup2',
   'enlarge-a3': 'presetEnlargeA3',
@@ -45,6 +45,18 @@ const DESC_KEYS: Record<PrintPresetId, PrintLayoutStringKey> = {
   'save-paper': 'presetSavePaperDesc',
 }
 
+export const PRESET_TAGLINE_KEYS: Record<PrintPresetId, PrintLayoutStringKey> = {
+  normal: 'presetNormalTag',
+  nup2: 'presetNup2Tag',
+  'enlarge-a3': 'presetEnlargeA3Tag',
+  booklet: 'presetBookletTag',
+  'fit-a4': 'presetFitA4Tag',
+  nup4: 'presetNup4Tag',
+  poster: 'presetPosterTag',
+  labels: 'presetLabelsTag',
+  'save-paper': 'presetSavePaperTag',
+}
+
 const NOTICE_KEYS: Record<NonNullable<PrintPreset['notice']>, PrintLayoutStringKey> = {
   'grayscale-raster': 'presetNoticeGrayscale',
   'booklet-duplex': 'bookletHint',
@@ -60,13 +72,30 @@ export function pickPrintPreset(
   current: PrintLayoutOptions,
   capabilities: PrintLayoutCapabilities,
 ): PrintLayoutOptions {
-  const next = applyPrintPreset(id)
-  next.headerFooter = {
-    ...next.headerFooter,
-    documentTitle: current.headerFooter.documentTitle,
-    dateText: current.headerFooter.dateText,
-  }
-  return normalizePanelOptions(next, capabilities)
+  return withEditorValues(applyPrintPreset(id), current, capabilities)
+}
+
+/**
+ * A whole option set replacing the current one (a card or a dropdown preset),
+ * keeping what the editor supplies (header/footer document title and date) and
+ * held to the editor's capabilities.
+ */
+export function withEditorValues(
+  next: PrintLayoutOptions,
+  current: PrintLayoutOptions,
+  capabilities: PrintLayoutCapabilities,
+): PrintLayoutOptions {
+  return normalizePanelOptions(
+    {
+      ...next,
+      headerFooter: {
+        ...next.headerFooter,
+        documentTitle: current.headerFooter.documentTitle,
+        dateText: current.headerFooter.dateText,
+      },
+    },
+    capabilities,
+  )
 }
 
 // Small single-color pictures of the printed result; stroke follows currentColor.
@@ -148,7 +177,7 @@ const ICONS: Record<PrintPresetId, ReactNode> = {
   ),
 }
 
-function PresetIcon(props: { id: PrintPresetId }): ReactElement {
+export function PresetIcon(props: { id: PrintPresetId }): ReactElement {
   return (
     <svg
       className="gs-pl-preset-icon"
@@ -182,7 +211,8 @@ export interface PrintPresetCardsProps {
  */
 export function PrintPresetCards(props: PrintPresetCardsProps): ReactElement {
   const { lang, value, capabilities, onPick, disabled = false } = props
-  const t = (key: PrintLayoutStringKey) => printLayoutText(lang, key)
+  const t = (key: PrintLayoutStringKey, params?: Record<string, string | number>) =>
+    printLayoutText(lang, key, params)
   const entries = printPresetsFor(capabilities)
   const match = matchPrintPreset(value)
   const matchedEntry = entries.find((e) => e.preset.id === match.id)
@@ -223,11 +253,14 @@ export function PrintPresetCards(props: PrintPresetCardsProps): ReactElement {
 
   const notice = matchedEntry?.preset.notice
 
+  const chosenName = match.id === 'custom' ? t('presetCustomName') : t(PRESET_TITLE_KEYS[match.id])
+
   return (
-    <div className="gs-pl-presets" data-pl="presets">
-      <div className="gs-pl-legend" id={labelId}>
+    <fieldset className="gs-pl-box gs-pl-presets" data-pl="presets">
+      <legend className="gs-pl-box-title" id={labelId}>
         {t('presetsLabel')}
-      </div>
+      </legend>
+      <p className="gs-pl-hint">{t('presetsIntro')}</p>
       <div className="gs-pl-preset-grid" role="radiogroup" aria-labelledby={labelId}>
         {visible.map(({ preset, enabled }) => {
           const chosen = match.id === preset.id
@@ -252,14 +285,7 @@ export function PrintPresetCards(props: PrintPresetCardsProps): ReactElement {
             >
               <PresetIcon id={preset.id} />
               <span className="gs-pl-preset-text">
-                <span className="gs-pl-preset-title">
-                  {t(TITLE_KEYS[preset.id])}
-                  {chosen && match.adjusted && (
-                    <span className="gs-pl-badge" data-pl="preset-adjusted">
-                      {t('presetAdjusted')}
-                    </span>
-                  )}
-                </span>
+                <span className="gs-pl-preset-title">{t(PRESET_TITLE_KEYS[preset.id])}</span>
                 <span className="gs-pl-preset-desc">{t(DESC_KEYS[preset.id])}</span>
               </span>
             </button>
@@ -278,6 +304,14 @@ export function PrintPresetCards(props: PrintPresetCardsProps): ReactElement {
           {t(moreOpen ? 'presetsLess' : 'presetsMore')}
         </button>
       )}
+      <p className="gs-pl-hint gs-pl-preset-chosen" data-pl="preset-chosen" aria-live="polite">
+        {t('presetChosen', { name: chosenName })}
+        {match.adjusted && (
+          <span className="gs-pl-badge" data-pl="preset-adjusted">
+            {t('presetAdjusted')}
+          </span>
+        )}
+      </p>
       {match.id === 'custom' && (
         <p className="gs-pl-hint" data-pl="preset-custom">
           {t('presetCustom')}
@@ -288,6 +322,6 @@ export function PrintPresetCards(props: PrintPresetCardsProps): ReactElement {
           {t(NOTICE_KEYS[notice])}
         </p>
       )}
-    </div>
+    </fieldset>
   )
 }

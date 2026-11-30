@@ -330,7 +330,9 @@ test.describe('advanced print layout', () => {
 
       await dialog.locator('button[data-pl="presets-more"]').click()
       await dialog.locator('button[data-preset="poster"]').click()
-      await expect(dialog.locator('details[data-pl="advanced"]')).toHaveAttribute('open', '')
+      await expect(
+        dialog.locator('[data-pl="settings"] input[data-pl="poster-cols"]'),
+      ).toBeVisible()
       await expect(dialog.locator('input[data-pl="poster-cols"]')).toHaveValue('2')
       await expect(dialog.locator('input[data-pl="poster-rows"]')).toHaveValue('2')
       await expect(dialog.locator('[data-pl="issue"]')).toHaveCount(0)

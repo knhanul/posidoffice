@@ -1,6 +1,6 @@
 # 스마트 인쇄 계획
 
-상태: **확정, 1·2단계 구현됨**(2026-11-30). 결정 [0141](../tracking/decisions/0141-advanced-print-layout.md), [0158](../tracking/decisions/0158-rust-print-layout-wasm.md), [0163](../tracking/decisions/0163-print-upgrade-destination-preview-overlays.md) 위에 화면 층만 더한다. "정한 것"은 결정 기록 [0177](../tracking/decisions/0177-smart-print-preset-cards.md)에 옮겼다.
+상태: **확정, 1~4단계 구현됨, 2차(프리셋 저장·세 칸 화면) 구현됨**(2026-11-30). 결정 [0141](../tracking/decisions/0141-advanced-print-layout.md), [0158](../tracking/decisions/0158-rust-print-layout-wasm.md), [0163](../tracking/decisions/0163-print-upgrade-destination-preview-overlays.md) 위에 화면 층만 더한다. "정한 것"은 결정 기록 [0177](../tracking/decisions/0177-smart-print-preset-cards.md)에 옮겼다. 2차에서 바뀐 것(프리셋 저장, 예상 결과·설정 칸)은 [0178](../tracking/decisions/0178-smart-print-saved-presets-and-layout.md)에 있다.
 
 ## 1. 무엇을 하려는가
 
@@ -12,9 +12,9 @@
 
 ## 2. 정한 것
 
-1. **내장 프리셋만 둔다.** 사용자 프리셋 저장과 "마지막에 고른 카드 기억"은 1차 범위에서 뺀다. 결정 0141·0163의 "열 때마다 기본값으로 시작"(직접 입력한 라벨 규격만 유지)을 그대로 지킨다. 설정 파일에 새 값을 더하지 않는다.
+1. **내장 프리셋만 둔다.** (2차에서 바뀜: 프리셋 저장을 들였다. 결정 0178) 사용자 프리셋 저장과 "마지막에 고른 카드 기억"은 1차 범위에서 뺀다. 결정 0141·0163의 "열 때마다 기본값으로 시작"(직접 입력한 라벨 규격만 유지)을 그대로 지킨다. 설정 파일에 새 값을 더하지 않는다.
 2. **인쇄 창은 늘 "일반 인쇄" 카드가 골라진 상태로 열린다.** "일반 인쇄"를 적용한 결과는 `createDefaultOptions()`와 같다. 그래서 `isDefaultOptions`가 참이고, 지금의 OS 인쇄 경로가 그대로 유지된다.
-3. **카드는 배치 방식 라디오를 대신한다.** 라디오 위에 카드를 더 얹지 않는다. 배치 방식과 모든 세부 값은 "고급 설정" 안으로 옮기고, 고급 설정은 접힌 채로 시작한다.
+3. **카드는 배치 방식 라디오를 대신한다.** 라디오 위에 카드를 더 얹지 않는다. 배치 방식과 모든 세부 값은 "고급 설정" 안으로 옮기고, 고급 설정은 접힌 채로 시작한다. (2차: 용지와 고른 방식의 세부 값은 "설정" 칸에 바로 보인다. 결정 0178)
 4. **프리셋은 `PrintLayoutOptions`의 일부 값일 뿐이다.** 엔진(`arrangePrintJob`, Rust WASM)과 문서 엔진은 바꾸지 않는다. 카드를 고르면 늘 기본값에서 출발해 프리셋 값을 덮어쓴다. 이전에 고친 값 위에 겹쳐 쓰지 않는다.
 5. **어느 카드가 골라져 있는지는 저장하지 않고 옵션에서 계산한다**(`matchPreset`, 4절). 고급 설정에서 값을 바꾸면 카드 표시가 저절로 따라온다.
 6. **프리셋 표는 `./plan` 안의 의존성 없는 자료다.** 화면 문구는 `packages/ui`에 둔다. 프리셋 id에는 회사·제품 이름을 쓰지 않는다.
@@ -79,7 +79,7 @@ matchPreset(options)   → { id, adjusted } | { id: 'custom' }
 | 1       | `packages/print-layout` | **구현됨.** `src/presets.ts`(`PRINT_PRESETS`, `applyPrintPreset`, `matchPrintPreset`, `printPresetsFor(capabilities)`)를 `./plan`에서 내보낸다. 상대 경로만 가져온다(`tests/plan-imports.test.ts`). `tests/presets.test.ts`                   |
 | 2       | `packages/ui`           | **구현됨.** `PrintPresetCards`(주요 4개 + 더 보기, 키보드 이동, `role="radiogroup"`)를 만든다. `PrintLayoutPanel`의 배치 방식 라디오와 세부 값을 "고급 설정" 접기 안으로 옮긴다. `custom`·`adjusted` 표시를 붙이고, 카드 아이콘 도식을 그린다 |
 | 3       | 10개 편집기             | 각 인쇄 창에서 `PrintPresetCards`가 패널 맨 위에 오는지 확인한다. 엑셀·마크다운·슬라이드의 `capabilities` 분기, 한글 인쇄 미리보기(`apps/hwp/.../PrintPreview.tsx`)의 자리 배치를 맞춘다                                                      |
-| 4       | 문구·도움말·검사        | 카드 문구(22개 언어, `tr` 포함)는 2단계에서 채웠다. 번역 다듬기는 여기서 한다. 도움말의 인쇄 항목을 고친다. 결정 기록을 쓰고 E2E(`e2e/print-layout.spec.ts`, 2단계에서 카드·고급 설정 접기에 맞춰 고침, 아직 실행 안 함)를 늘린다. 전체 검사  |
+| 4       | 문구·도움말·검사        | 카드 문구(22개 언어, `tr` 포함)는 2단계에서 채웠다. 번역 다듬기는 여기서 한다. 도움말의 인쇄 항목을 고친다. 결정 기록을 쓰고 E2E(`e2e/print-layout.spec.ts`)를 카드·고급 설정 접기에 맞춰 고쳤고, 4개 모두 통과했다(2026-11-30). 전체 검사    |
 | 5(선택) | `QuickPrintButton`      | `▾` 메뉴에 "모아찍기로 인쇄 미리보기" 같은 카드 바로 가기를 넣는다. 바로 인쇄는 하지 않고 미리보기 창을 그 카드로 연다. 1~4단계 뒤에 쓰임새를 보고 정한다                                                                                     |
 
 ## 8. 검사

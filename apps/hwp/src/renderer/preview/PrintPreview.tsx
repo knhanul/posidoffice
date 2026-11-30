@@ -32,6 +32,7 @@ import {
   type PrintJobSelection,
   type PrintLabelSpecStore,
   type PrintLayoutProgress,
+  printPresetStoreFor,
 } from '@genoffice/ui'
 import { IconChevronLeft, IconChevronRight } from '@genoffice/ui/icons'
 import type { AgentBridge } from '../ai/agent-bridge'
@@ -888,7 +889,7 @@ export function PrintPreview({
           )
         ) : showSchematic ? (
           // the faces are not the pages while the layout moves them: show live preview or diagram
-          <div className="hwp-preview-schematic">
+          <div className={`hwp-preview-schematic${useLivePreview ? ' live' : ''}`}>
             {useLivePreview ? (
               <LivePrintPreview
                 lang={lang}
@@ -1051,6 +1052,7 @@ export function PrintPreview({
           pages={layoutPages}
           capabilities={{ showPaperAndFit: true }}
           labelSpecStore={labelSpecStore}
+          presetStore={printPresetStoreFor(printLayout)}
           showSchematic={false}
           job={{
             progress: layoutProgress,

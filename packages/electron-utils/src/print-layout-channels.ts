@@ -7,6 +7,7 @@ import type {
   PageSize,
   PrintLayoutErrorCode,
   PrintLayoutOptions,
+  SavedPrintPreset,
 } from '@genoffice/print-layout/plan'
 
 /** App-wide channels: the typed-in label grid, quick-print toggle, and installed printer list, one for every editor. */
@@ -17,6 +18,8 @@ export const PRINT_LAYOUT_SHARED_CHANNELS = {
   quickPrintPrefGet: 'print-layout:quick-print-pref-get',
   quickPrintPrefSet: 'print-layout:quick-print-pref-set',
   quickPrintPrefChanged: 'print-layout:quick-print-pref-changed',
+  presetsGet: 'print-layout:presets-get',
+  presetsSet: 'print-layout:presets-set',
 } as const
 
 /** One installed OS printer returned by `print-layout:printers`. */
@@ -167,6 +170,9 @@ export type PrintLayoutSaveResult =
 /** `canceled`: the user closed the save dialog. */
 export type PrintLayoutSaveImagesResult =
   { ok: true; paths: string[] } | { ok: true; canceled: true } | PrintLayoutFailure
+
+/** The saved list as stored (checked and cleaned), or why it was not written. */
+export type PrintPresetsSetResult = { ok: true; presets: SavedPrintPreset[] } | PrintLayoutFailure
 
 export type LabelSpecSetResult =
   { ok: true; spec: LabelSpec } | { ok: false; error: string; code?: PrintLayoutErrorCode }

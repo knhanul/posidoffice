@@ -26,6 +26,7 @@ import {
   type OverlayBundle,
   type PrintLayoutDuplex,
   type PrintLayoutProgress,
+  printPresetStoreFor,
 } from '@genoffice/ui'
 import {
   createDefaultImageExportOptions,
@@ -746,6 +747,7 @@ export function PrintDialog({
               pages={jobPages}
               capabilities={LAYOUT_CAPABILITIES}
               labelSpecStore={host.labelSpecStore}
+              presetStore={printPresetStoreFor(window.desktopApi?.printLayout)}
               showSchematic={false}
               job={{
                 progress: layoutProgress,

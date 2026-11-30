@@ -31,6 +31,7 @@ import {
   type PrintJobSelection,
   type PrintLabelSpecStore,
   type PrintLayoutProgress,
+  printPresetStoreFor,
 } from '@genoffice/ui'
 import { useI18n } from '../i18n/locale'
 import {
@@ -516,7 +517,7 @@ export function PrintPreviewDialog({
             <canvas ref={canvasRef} className="md-print-canvas" hidden={showSchematic} />
             {showSchematic && (
               // the faces are not the pages while the layout moves them: show where they go
-              <div className="md-print-schematic">
+              <div className={`md-print-schematic${useLivePreview ? ' live' : ''}`}>
                 {useLivePreview ? (
                   <LivePrintPreview
                     lang={lang}
@@ -668,6 +669,7 @@ export function PrintPreviewDialog({
               // the dialog's own paper and orientation make the job's pages (spec 4.5)
               capabilities={{ showPaperAndFit: false }}
               labelSpecStore={labelSpecStore}
+              presetStore={printPresetStoreFor(printLayout)}
               showSchematic={false}
               job={{
                 progress: layoutProgress,

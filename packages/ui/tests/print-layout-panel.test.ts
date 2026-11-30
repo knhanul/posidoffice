@@ -8,12 +8,15 @@ import {
   type LabelSpec,
   type PageSize,
   type PrintLayoutOptions,
+  type SavedPrintPreset,
 } from '@genoffice/print-layout/plan'
 import {
   ArrangedPreview,
   PrintLayoutPanel,
   PrintLayoutSchematic,
+  printPresetStoreFor,
   usePrintLayoutOptions,
+  type PrintPresetStore,
   type PrintLayoutCapabilities,
   type PrintLayoutPanelProps,
 } from '../src/print-layout'
@@ -367,12 +370,13 @@ describe('PrintPresetCards in the panel', () => {
     expect(advanced().open).toBe(true)
   })
 
-  it('opens the advanced settings for cards that need a choice there', () => {
+  it('shows the options a card needs in the settings box without opening the advanced part', () => {
     mount()
     click($('button[data-pl="presets-more"]'))
     click(card('labels'))
     expect(latest.mode).toBe('labels')
-    expect(advanced().open).toBe(true)
+    expect($('[data-pl="settings"] select[data-pl="label-spec"]')).not.toBeNull()
+    expect(advanced().open).toBe(false)
   })
 
   it('shows the booklet duplex notice with the booklet card', () => {
@@ -422,6 +426,139 @@ describe('PrintPresetCards in the panel', () => {
     click(card('booklet'))
     expect(latest.headerFooter.documentTitle).toBe('Report')
     expect(latest.headerFooter.dateText).toBe('2026-11-30')
+  })
+})
+
+describe('smart print layout: result, settings and presets', () => {
+  const memoryStore = (initial: SavedPrintPreset[] = []) => {
+    let list = initial
+    const store: PrintPresetStore = {
+      load: vi.fn(async () => list),
+      save: vi.fn(async (next: SavedPrintPreset[]) => {
+        list = next
+        return next
+      }),
+    }
+    return { store, saved: () => list }
+  }
+  const select = () => $<HTMLSelectElement>('select[data-pl="preset-select"]')!
+
+  it('asks how to print and names the chosen card', () => {
+    mount()
+    expect($('[data-pl="presets"] legend')?.textContent).toBe('How do you want to print?')
+    expect($('[data-pl="preset-chosen"]')?.textContent).toBe('Chosen: Normal print')
+    click($('button[data-preset="booklet"]'))
+    expect($('[data-pl="preset-chosen"]')?.textContent).toBe('Chosen: Booklet')
+  })
+
+  it('shows the expected result line and the card tagline', () => {
+    mount({ pages: pages(2) })
+    click($('button[data-preset="nup2"]'))
+    expect($('[data-pl="result-line"]')?.textContent).toBe('A4 pages: 2 → A4 sheets: 1')
+    click($('button[data-preset="enlarge-a3"]'))
+    expect($('[data-pl="result-line"]')?.textContent).toBe('A4 pages: 2 → A3 sheets: 2')
+    expect($('[data-pl="result"]')?.textContent).toContain(
+      'Makes small text and tables easier to read.',
+    )
+  })
+
+  it('puts the paper and the chosen layout options in the settings box', () => {
+    mount()
+    const settings = $('[data-pl="settings"]')!
+    expect(settings.querySelector('select[data-pl="paper"]')).not.toBeNull()
+    click($('button[data-preset="nup2"]'))
+    expect(settings.querySelector('select[data-pl="nup-count"]')).not.toBeNull()
+    expect(settings.querySelector('details[data-pl="advanced"]')).not.toBeNull()
+    expect(
+      $('details[data-pl="advanced"] select[data-pl="nup-count"]'),
+      'mode options stay out of the folded part',
+    ).toBeNull()
+  })
+
+  it('lists built-in presets and applies one', () => {
+    mount()
+    const values = [...select().options].map((o) => o.value)
+    expect(values).toContain('quick:a4-split-4')
+    act(() => setValue(select(), 'quick:a4-split-4'))
+    expect(latest.mode).toBe('poster')
+    expect(latest.poster).toMatchObject({ cols: 2, rows: 2 })
+    expect(latest.paper).toBe('A4')
+    expect(select().value).toBe('quick:a4-split-4')
+    click($('input[data-pl="reverse"]'))
+    expect(select().value).toBe('')
+  })
+
+  it('hides save and delete without a store and the built-in list where the editor owns paper', () => {
+    mount({ capabilities: { showPaperAndFit: false } })
+    expect($('[data-pl="preset-bar"]')).toBeNull()
+    rerender({ capabilities: { showPaperAndFit: true } })
+    expect($('[data-pl="preset-save"]')).toBeNull()
+  })
+
+  it('saves the current settings under a name, applies and deletes it', async () => {
+    const { store, saved } = memoryStore()
+    mount({ presetStore: store })
+    await flush()
+    click($('button[data-preset="booklet"]'))
+    click($('[data-pl="preset-save"]'))
+    const name = $<HTMLInputElement>('input[data-pl="preset-name"]')!
+    expect($('[data-pl="preset-name-ok"]')).toHaveProperty('disabled', true)
+    act(() => setValue(name, '  Handouts  '))
+    await act(async () => {
+      $<HTMLFormElement>('[data-pl="preset-name-form"]')!.requestSubmit()
+    })
+    await flush()
+    expect(saved().map((p) => [p.name, p.options.mode])).toEqual([['Handouts', 'booklet']])
+    expect(select().value).toBe('user:Handouts')
+
+    click($('button[data-preset="normal"]'))
+    expect(select().value).toBe('')
+    act(() => setValue(select(), 'user:Handouts'))
+    expect(latest.mode).toBe('booklet')
+
+    await act(async () => click($('[data-pl="preset-delete"]')))
+    await flush()
+    expect(saved()).toEqual([])
+    expect([...select().options].some((o) => o.value === 'user:Handouts')).toBe(false)
+  })
+
+  it('loads saved presets and warns before replacing one of the same name', async () => {
+    const { store } = memoryStore([{ name: 'Mine', options: createDefaultOptions() }])
+    mount({ presetStore: store })
+    await flush()
+    expect([...select().options].map((o) => o.value)).toContain('user:Mine')
+    click($('[data-pl="preset-save"]'))
+    act(() => setValue($<HTMLInputElement>('input[data-pl="preset-name"]')!, 'Mine'))
+    expect($('[data-pl="preset-overwrite"]')).not.toBeNull()
+    click($('[data-pl="preset-name-cancel"]'))
+    expect($('input[data-pl="preset-name"]')).toBeNull()
+  })
+
+  it('says so when saving fails', async () => {
+    const store: PrintPresetStore = { load: async () => [], save: async () => null }
+    mount({ presetStore: store })
+    await flush()
+    click($('[data-pl="preset-save"]'))
+    act(() => setValue($<HTMLInputElement>('input[data-pl="preset-name"]')!, 'X'))
+    await act(async () => {
+      $<HTMLFormElement>('[data-pl="preset-name-form"]')!.requestSubmit()
+    })
+    await flush()
+    expect($('[data-pl="preset-failed"]')).not.toBeNull()
+  })
+})
+
+describe('printPresetStoreFor', () => {
+  it('wraps a bridge once and reads failures as null', async () => {
+    const bridge = {
+      getPrintPresets: async () => [],
+      setPrintPresets: async () => ({ ok: false as const }),
+    }
+    const a = printPresetStoreFor(bridge)
+    expect(printPresetStoreFor(bridge)).toBe(a)
+    expect(await a!.save([])).toBeNull()
+    expect(printPresetStoreFor({})).toBeUndefined()
+    expect(printPresetStoreFor(undefined)).toBeUndefined()
   })
 })
 

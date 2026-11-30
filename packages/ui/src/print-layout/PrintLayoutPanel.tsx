@@ -72,7 +72,9 @@ import {
   type PrintLayoutProgress,
 } from './model'
 import { PrintLayoutSchematic } from './PrintLayoutSchematic'
+import { PrintPresetBar, type PrintPresetStore } from './PrintPresetBar'
 import { PrintPresetCards } from './PrintPresetCards'
+import { PrintResultSummary } from './PrintResultSummary'
 import './print-layout.css'
 
 /** Where the app keeps the last typed-in label grid (one per app, spec 4.1). */
@@ -98,6 +100,8 @@ export interface PrintLayoutPanelProps {
   pages: readonly PageSize[] | null
   capabilities: PrintLayoutCapabilities
   labelSpecStore?: PrintLabelSpecStore | undefined
+  /** the user's saved print presets; without it the dropdown lists only the built-in ones */
+  presetStore?: PrintPresetStore | undefined
   /** draw the layout diagram inside the panel; editors that put it in their preview pass false */
   showSchematic?: boolean | undefined
   /** @deprecated kept optional for transitional callers; live preview lives in LivePrintPreview */
@@ -251,6 +255,7 @@ export function PrintLayoutPanel(props: PrintLayoutPanelProps): ReactElement {
     pages,
     capabilities,
     labelSpecStore,
+    presetStore,
     showSchematic = true,
     job,
     disabled = false,
@@ -286,6 +291,12 @@ export function PrintLayoutPanel(props: PrintLayoutPanelProps): ReactElement {
   const advancedShown = advancedOpen || isCustom
 
   const problem = useMemo(() => printLayoutProblem(value, pages), [value, pages])
+  const problemText = problem
+    ? printLayoutIssueText(lang, problem, {
+        pageCount: pages?.length,
+        cellCount: labelCellsOf(value),
+      })
+    : null
   const cellCount = labelCellsOf(value)
   const newRoute = takesNewPrintRoute(value)
   const wmActive = hasActiveWatermark(value.watermark)
@@ -655,372 +666,384 @@ export function PrintLayoutPanel(props: PrintLayoutPanelProps): ReactElement {
 
   return (
     <section className="gs-pl" aria-label={t('panelTitle')}>
-      <div className="gs-pl-title">{t('panelTitle')}</div>
+      <PrintPresetBar
+        lang={lang}
+        value={value}
+        capabilities={capabilities}
+        store={presetStore}
+        disabled={disabled}
+        onApply={(options) => latest.current.onChange(options)}
+      />
       <PrintPresetCards
         lang={lang}
         value={value}
         capabilities={capabilities}
         disabled={disabled}
-        onPick={(options, preset) => {
-          latest.current.onChange(options)
-          if (preset.opensSection) setAdvancedOpen(true)
-        }}
+        onPick={(options) => latest.current.onChange(options)}
       />
       {blocked && (
         <p className="gs-pl-hint" data-pl="blocked">
           {blocked}
         </p>
       )}
-      <details
-        className="gs-pl-details gs-pl-advanced"
-        data-pl="advanced"
-        open={advancedShown}
-        onToggle={(e) => setAdvancedOpen(e.currentTarget.open)}
-      >
-        <summary className="gs-pl-details-summary" data-pl="advanced-toggle">
-          <span>{t('advancedTitle')}</span>
-        </summary>
-        <div className="gs-pl-details-body">
-          <fieldset className="gs-pl-group">
-            <legend className="gs-pl-legend">{t('modeLabel')}</legend>
-            {LAYOUT_MODES.map((m) => (
-              <label key={m} className="gs-pl-check">
-                <input
-                  type="radio"
-                  name={`${id}-mode`}
-                  data-pl="mode"
-                  value={m}
-                  checked={value.mode === m}
-                  disabled={disabled || (!!blocked && m !== 'single')}
-                  onChange={() => emit({ mode: m })}
-                />
-                <span>{t(MODE_KEYS[m])}</span>
-              </label>
-            ))}
-          </fieldset>
-          {modeControls()}
-          <fieldset className="gs-pl-group">
-            <legend className="gs-pl-legend">{t('sidesLabel')}</legend>
-            {SIDES_FILTERS.map((s) => (
-              <label key={s} className="gs-pl-check">
-                <input
-                  type="radio"
-                  name={`${id}-sides`}
-                  data-pl="sides"
-                  value={s}
-                  checked={value.sides === s}
-                  disabled={disabled}
-                  onChange={() => emit({ sides: s })}
-                />
-                <span>{t(s === 'all' ? 'sidesAll' : s === 'odd' ? 'sidesOdd' : 'sidesEven')}</span>
-              </label>
-            ))}
-            <label className="gs-pl-check">
-              <input
-                type="checkbox"
-                data-pl="reverse"
-                checked={value.reverse}
-                disabled={disabled}
-                onChange={(e) => emit({ reverse: e.target.checked })}
-              />
-              <span>{t('reverse')}</span>
-            </label>
-          </fieldset>
+      <PrintResultSummary lang={lang} value={value} pages={pages} problemText={problemText} />
+      <fieldset className="gs-pl-box gs-pl-settings" data-pl="settings">
+        <legend className="gs-pl-box-title">{t('settingsTitle')}</legend>
+        {capabilities.showPaperAndFit && (
           <div className="gs-pl-sub">
-            {capabilities.showPaperAndFit && (
-              <Field label={t('paperLabel')}>
-                <select
-                  data-pl="paper"
-                  value={value.paper}
-                  disabled={disabled}
-                  onChange={(e) => emit({ paper: e.target.value as PaperChoice })}
-                >
-                  <option value="source">{t('paperSource')}</option>
-                  {PAPER_NAMES.map((p) => (
-                    <option key={p} value={p}>
-                      {p === 'Letter' ? t('paperLetter') : p === 'Legal' ? t('paperLegal') : p}
-                    </option>
-                  ))}
-                </select>
-              </Field>
-            )}
-            {showOrientation && (
-              <Field label={t('orientationLabel')}>
-                <select
-                  data-pl="orientation"
-                  value={value.orientation}
-                  disabled={disabled}
-                  onChange={(e) => emit({ orientation: e.target.value as OrientationChoice })}
-                >
-                  {ORIENTATION_CHOICES.map((o) => (
-                    <option key={o} value={o}>
-                      {t(ORIENTATION_KEYS[o])}
-                    </option>
-                  ))}
-                </select>
-              </Field>
-            )}
-            {showScaling && (
-              <>
-                <Field label={t('scalingLabel')}>
-                  <select
-                    data-pl="scaling"
-                    value={value.scaling}
-                    disabled={disabled}
-                    onChange={(e) => {
-                      const next = e.target.value as ScalingMode
-                      emit({ scaling: next, fitToPaper: next === 'shrink' && paperChosen })
-                    }}
-                  >
-                    {SCALING_MODES.map((s) => (
-                      <option
-                        key={s}
-                        value={s}
-                        disabled={(s === 'fit' || s === 'shrink') && !paperChosen}
-                      >
-                        {t(SCALING_KEYS[s])}
-                      </option>
-                    ))}
-                  </select>
-                </Field>
-                {value.scaling === 'custom' && (
-                  <Field label="%">
-                    {numberInput(
-                      'scale-percent',
-                      value.scalePercent,
-                      SCALE_PERCENT_MIN,
-                      SCALE_PERCENT_MAX,
-                      (v) => emit({ scalePercent: v }),
-                      5,
-                    )}
-                  </Field>
-                )}
-              </>
-            )}
-          </div>
-          <div className="gs-pl-sub">
-            <label className="gs-pl-check">
-              <input
-                type="checkbox"
-                data-pl="grayscale"
-                checked={value.grayscale}
-                disabled={disabled}
-                onChange={(e) => emit({ grayscale: e.target.checked })}
-              />
-              <span>{t('grayscale')}</span>
-            </label>
-            <Field label={t('dpiLabel')}>
+            <Field label={t('paperLabel')}>
               <select
-                data-pl="dpi"
-                value={String(value.dpi)}
+                data-pl="paper"
+                value={value.paper}
                 disabled={disabled}
-                onChange={(e) =>
-                  emit({
-                    dpi: (e.target.value === 'auto' ? 'auto' : Number(e.target.value)) as DpiChoice,
-                  })
-                }
+                onChange={(e) => emit({ paper: e.target.value as PaperChoice })}
               >
-                {DPI_CHOICES.map((d) => (
-                  <option key={d} value={String(d)}>
-                    {d === 'auto' ? t('dpiAuto') : t('dpiValue', { dpi: d })}
+                <option value="source">{t('paperSource')}</option>
+                {PAPER_NAMES.map((p) => (
+                  <option key={p} value={p}>
+                    {p === 'Letter' ? t('paperLetter') : p === 'Legal' ? t('paperLegal') : p}
                   </option>
                 ))}
               </select>
             </Field>
           </div>
-
-          {/* Collapsible Watermark section */}
-          <details className="gs-pl-details" data-pl="watermark-section">
-            <summary className="gs-pl-details-summary">
-              <span>{t('watermarkTitle')}</span>
-              {wmActive && <span className="gs-pl-badge">{t('activeBadge')}</span>}
-            </summary>
-            <div className="gs-pl-details-body">
-              <div className="gs-pl-group">
-                {WATERMARK_KINDS.map((k) => (
-                  <label key={k} className="gs-pl-check">
-                    <input
-                      type="radio"
-                      name={`${id}-wm-kind`}
-                      data-pl="wm-kind"
-                      value={k}
-                      checked={value.watermark.kind === k}
-                      disabled={disabled}
-                      onChange={() => setWatermark({ kind: k })}
-                    />
-                    <span>{t(WATERMARK_KEYS[k])}</span>
-                  </label>
-                ))}
-              </div>
-              {value.watermark.kind === 'text' && (
-                <div className="gs-pl-sub">
-                  <Field label={t('watermarkTextLabel')}>
-                    <input
-                      type="text"
-                      className="gs-pl-range-text"
-                      data-pl="wm-text"
-                      value={value.watermark.text}
-                      placeholder={t('watermarkTextPlaceholder')}
-                      disabled={disabled}
-                      onChange={(e) => setWatermark({ text: e.target.value })}
-                    />
-                  </Field>
-                  <Field label={t('watermarkColor')}>
-                    <input
-                      type="color"
-                      className="gs-pl-color"
-                      data-pl="wm-color"
-                      value={value.watermark.color}
-                      disabled={disabled}
-                      onChange={(e) => setWatermark({ color: e.target.value })}
-                    />
-                  </Field>
-                  <Field label={t('watermarkFontSize')}>
-                    {numberInput(
-                      'wm-font-size',
-                      value.watermark.fontSize,
-                      WATERMARK_FONT_SIZE_MIN,
-                      WATERMARK_FONT_SIZE_MAX,
-                      (v) =>
-                        setWatermark({
-                          fontSize: Math.min(
-                            WATERMARK_FONT_SIZE_MAX,
-                            Math.max(WATERMARK_FONT_SIZE_MIN, Math.round(v) || 48),
-                          ),
-                        }),
-                      2,
-                    )}
-                  </Field>
-                  <Field label={t('watermarkAngle')}>
-                    {numberInput(
-                      'wm-angle',
-                      value.watermark.angle,
-                      WATERMARK_ANGLE_MIN,
-                      WATERMARK_ANGLE_MAX,
-                      (v) =>
-                        setWatermark({
-                          angle: Math.min(
-                            WATERMARK_ANGLE_MAX,
-                            Math.max(WATERMARK_ANGLE_MIN, Number.isFinite(v) ? Math.round(v) : -45),
-                          ),
-                        }),
-                      5,
-                    )}
-                  </Field>
-                </div>
-              )}
-              {value.watermark.kind === 'image' && (
-                <div className="gs-pl-sub">
+        )}
+        {modeControls()}
+        <details
+          className="gs-pl-details gs-pl-advanced"
+          data-pl="advanced"
+          open={advancedShown}
+          onToggle={(e) => setAdvancedOpen(e.currentTarget.open)}
+        >
+          <summary className="gs-pl-details-summary" data-pl="advanced-toggle">
+            <span>{t('advancedTitle')}</span>
+          </summary>
+          <div className="gs-pl-details-body">
+            <fieldset className="gs-pl-group">
+              <legend className="gs-pl-legend">{t('modeLabel')}</legend>
+              {LAYOUT_MODES.map((m) => (
+                <label key={m} className="gs-pl-check">
                   <input
-                    ref={wmFileRef}
-                    type="file"
-                    accept="image/png,image/jpeg"
-                    className="gs-pl-file-hidden"
-                    data-pl="wm-file"
-                    onChange={(e) => pickWatermarkImage(e.target.files?.[0])}
+                    type="radio"
+                    name={`${id}-mode`}
+                    data-pl="mode"
+                    value={m}
+                    checked={value.mode === m}
+                    disabled={disabled || (!!blocked && m !== 'single')}
+                    onChange={() => emit({ mode: m })}
                   />
-                  <button
-                    type="button"
-                    className="gs-pl-btn"
-                    data-pl="wm-pick-image"
+                  <span>{t(MODE_KEYS[m])}</span>
+                </label>
+              ))}
+            </fieldset>
+            <fieldset className="gs-pl-group">
+              <legend className="gs-pl-legend">{t('sidesLabel')}</legend>
+              {SIDES_FILTERS.map((s) => (
+                <label key={s} className="gs-pl-check">
+                  <input
+                    type="radio"
+                    name={`${id}-sides`}
+                    data-pl="sides"
+                    value={s}
+                    checked={value.sides === s}
                     disabled={disabled}
-                    onClick={() => wmFileRef.current?.click()}
-                  >
-                    {t('watermarkPickImage')}
-                  </button>
-                  {value.watermark.imageDataUrl && (
-                    <button
-                      type="button"
-                      className="gs-pl-btn"
-                      data-pl="wm-clear-image"
-                      disabled={disabled}
-                      onClick={() => setWatermark({ imageDataUrl: undefined })}
-                    >
-                      {t('watermarkClearImage')}
-                    </button>
-                  )}
-                  <Field label={t('watermarkImageScale')}>
-                    {numberInput(
-                      'wm-image-scale',
-                      value.watermark.imageScale,
-                      WATERMARK_IMAGE_SCALE_MIN,
-                      WATERMARK_IMAGE_SCALE_MAX,
-                      (v) =>
-                        setWatermark({
-                          imageScale: Math.min(
-                            WATERMARK_IMAGE_SCALE_MAX,
-                            Math.max(WATERMARK_IMAGE_SCALE_MIN, Math.round(v) || 50),
-                          ),
-                        }),
-                      5,
-                    )}
-                  </Field>
-                </div>
-              )}
-              {value.watermark.kind !== 'none' && (
-                <div className="gs-pl-sub">
-                  <Field
-                    label={`${t('watermarkOpacity')} (${Math.round(value.watermark.opacity * 100)}%)`}
-                  >
-                    <input
-                      type="range"
-                      data-pl="wm-opacity"
-                      min={Math.round(WATERMARK_OPACITY_MIN * 100)}
-                      max={Math.round(WATERMARK_OPACITY_MAX * 100)}
-                      step={5}
-                      value={Math.round(value.watermark.opacity * 100)}
-                      disabled={disabled}
-                      onChange={(e) => setWatermark({ opacity: Number(e.target.value) / 100 })}
-                    />
-                  </Field>
-                  <label className="gs-pl-check">
-                    <input
-                      type="checkbox"
-                      data-pl="wm-tile"
-                      checked={value.watermark.tile}
-                      disabled={disabled}
-                      onChange={(e) => setWatermark({ tile: e.target.checked })}
-                    />
-                    <span>{t('watermarkTile')}</span>
-                  </label>
-                </div>
-              )}
-            </div>
-          </details>
-
-          {/* Collapsible Headers & Footers section */}
-          <details className="gs-pl-details" data-pl="header-footer-section">
-            <summary className="gs-pl-details-summary">
-              <span>{t('headerFooterTitle')}</span>
-              {hfActive && <span className="gs-pl-badge">{t('activeBadge')}</span>}
-            </summary>
-            <div className="gs-pl-details-body">
+                    onChange={() => emit({ sides: s })}
+                  />
+                  <span>
+                    {t(s === 'all' ? 'sidesAll' : s === 'odd' ? 'sidesOdd' : 'sidesEven')}
+                  </span>
+                </label>
+              ))}
               <label className="gs-pl-check">
                 <input
                   type="checkbox"
-                  data-pl="hf-enable"
-                  checked={value.headerFooter.enabled}
+                  data-pl="reverse"
+                  checked={value.reverse}
                   disabled={disabled}
-                  onChange={(e) => setHeaderFooter({ enabled: e.target.checked })}
+                  onChange={(e) => emit({ reverse: e.target.checked })}
                 />
-                <span>{t('headerFooterEnable')}</span>
+                <span>{t('reverse')}</span>
               </label>
-              {value.headerFooter.enabled && (
+            </fieldset>
+            <div className="gs-pl-sub">
+              {showOrientation && (
+                <Field label={t('orientationLabel')}>
+                  <select
+                    data-pl="orientation"
+                    value={value.orientation}
+                    disabled={disabled}
+                    onChange={(e) => emit({ orientation: e.target.value as OrientationChoice })}
+                  >
+                    {ORIENTATION_CHOICES.map((o) => (
+                      <option key={o} value={o}>
+                        {t(ORIENTATION_KEYS[o])}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+              )}
+              {showScaling && (
                 <>
-                  {renderHfRow(t('headerRow'), HF_HEADER_SLOTS)}
-                  {renderHfRow(t('footerRow'), HF_FOOTER_SLOTS)}
+                  <Field label={t('scalingLabel')}>
+                    <select
+                      data-pl="scaling"
+                      value={value.scaling}
+                      disabled={disabled}
+                      onChange={(e) => {
+                        const next = e.target.value as ScalingMode
+                        emit({ scaling: next, fitToPaper: next === 'shrink' && paperChosen })
+                      }}
+                    >
+                      {SCALING_MODES.map((s) => (
+                        <option
+                          key={s}
+                          value={s}
+                          disabled={(s === 'fit' || s === 'shrink') && !paperChosen}
+                        >
+                          {t(SCALING_KEYS[s])}
+                        </option>
+                      ))}
+                    </select>
+                  </Field>
+                  {value.scaling === 'custom' && (
+                    <Field label="%">
+                      {numberInput(
+                        'scale-percent',
+                        value.scalePercent,
+                        SCALE_PERCENT_MIN,
+                        SCALE_PERCENT_MAX,
+                        (v) => emit({ scalePercent: v }),
+                        5,
+                      )}
+                    </Field>
+                  )}
                 </>
               )}
             </div>
-          </details>
-        </div>
-      </details>
+            <div className="gs-pl-sub">
+              <label className="gs-pl-check">
+                <input
+                  type="checkbox"
+                  data-pl="grayscale"
+                  checked={value.grayscale}
+                  disabled={disabled}
+                  onChange={(e) => emit({ grayscale: e.target.checked })}
+                />
+                <span>{t('grayscale')}</span>
+              </label>
+              <Field label={t('dpiLabel')}>
+                <select
+                  data-pl="dpi"
+                  value={String(value.dpi)}
+                  disabled={disabled}
+                  onChange={(e) =>
+                    emit({
+                      dpi: (e.target.value === 'auto'
+                        ? 'auto'
+                        : Number(e.target.value)) as DpiChoice,
+                    })
+                  }
+                >
+                  {DPI_CHOICES.map((d) => (
+                    <option key={d} value={String(d)}>
+                      {d === 'auto' ? t('dpiAuto') : t('dpiValue', { dpi: d })}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+            </div>
 
-      {problem && (
-        <p className="gs-pl-issue" role="alert" data-pl="issue">
-          {printLayoutIssueText(lang, problem, { pageCount: pages?.length, cellCount })}
-        </p>
-      )}
+            {/* Collapsible Watermark section */}
+            <details className="gs-pl-details" data-pl="watermark-section">
+              <summary className="gs-pl-details-summary">
+                <span>{t('watermarkTitle')}</span>
+                {wmActive && <span className="gs-pl-badge">{t('activeBadge')}</span>}
+              </summary>
+              <div className="gs-pl-details-body">
+                <div className="gs-pl-group">
+                  {WATERMARK_KINDS.map((k) => (
+                    <label key={k} className="gs-pl-check">
+                      <input
+                        type="radio"
+                        name={`${id}-wm-kind`}
+                        data-pl="wm-kind"
+                        value={k}
+                        checked={value.watermark.kind === k}
+                        disabled={disabled}
+                        onChange={() => setWatermark({ kind: k })}
+                      />
+                      <span>{t(WATERMARK_KEYS[k])}</span>
+                    </label>
+                  ))}
+                </div>
+                {value.watermark.kind === 'text' && (
+                  <div className="gs-pl-sub">
+                    <Field label={t('watermarkTextLabel')}>
+                      <input
+                        type="text"
+                        className="gs-pl-range-text"
+                        data-pl="wm-text"
+                        value={value.watermark.text}
+                        placeholder={t('watermarkTextPlaceholder')}
+                        disabled={disabled}
+                        onChange={(e) => setWatermark({ text: e.target.value })}
+                      />
+                    </Field>
+                    <Field label={t('watermarkColor')}>
+                      <input
+                        type="color"
+                        className="gs-pl-color"
+                        data-pl="wm-color"
+                        value={value.watermark.color}
+                        disabled={disabled}
+                        onChange={(e) => setWatermark({ color: e.target.value })}
+                      />
+                    </Field>
+                    <Field label={t('watermarkFontSize')}>
+                      {numberInput(
+                        'wm-font-size',
+                        value.watermark.fontSize,
+                        WATERMARK_FONT_SIZE_MIN,
+                        WATERMARK_FONT_SIZE_MAX,
+                        (v) =>
+                          setWatermark({
+                            fontSize: Math.min(
+                              WATERMARK_FONT_SIZE_MAX,
+                              Math.max(WATERMARK_FONT_SIZE_MIN, Math.round(v) || 48),
+                            ),
+                          }),
+                        2,
+                      )}
+                    </Field>
+                    <Field label={t('watermarkAngle')}>
+                      {numberInput(
+                        'wm-angle',
+                        value.watermark.angle,
+                        WATERMARK_ANGLE_MIN,
+                        WATERMARK_ANGLE_MAX,
+                        (v) =>
+                          setWatermark({
+                            angle: Math.min(
+                              WATERMARK_ANGLE_MAX,
+                              Math.max(
+                                WATERMARK_ANGLE_MIN,
+                                Number.isFinite(v) ? Math.round(v) : -45,
+                              ),
+                            ),
+                          }),
+                        5,
+                      )}
+                    </Field>
+                  </div>
+                )}
+                {value.watermark.kind === 'image' && (
+                  <div className="gs-pl-sub">
+                    <input
+                      ref={wmFileRef}
+                      type="file"
+                      accept="image/png,image/jpeg"
+                      className="gs-pl-file-hidden"
+                      data-pl="wm-file"
+                      onChange={(e) => pickWatermarkImage(e.target.files?.[0])}
+                    />
+                    <button
+                      type="button"
+                      className="gs-pl-btn"
+                      data-pl="wm-pick-image"
+                      disabled={disabled}
+                      onClick={() => wmFileRef.current?.click()}
+                    >
+                      {t('watermarkPickImage')}
+                    </button>
+                    {value.watermark.imageDataUrl && (
+                      <button
+                        type="button"
+                        className="gs-pl-btn"
+                        data-pl="wm-clear-image"
+                        disabled={disabled}
+                        onClick={() => setWatermark({ imageDataUrl: undefined })}
+                      >
+                        {t('watermarkClearImage')}
+                      </button>
+                    )}
+                    <Field label={t('watermarkImageScale')}>
+                      {numberInput(
+                        'wm-image-scale',
+                        value.watermark.imageScale,
+                        WATERMARK_IMAGE_SCALE_MIN,
+                        WATERMARK_IMAGE_SCALE_MAX,
+                        (v) =>
+                          setWatermark({
+                            imageScale: Math.min(
+                              WATERMARK_IMAGE_SCALE_MAX,
+                              Math.max(WATERMARK_IMAGE_SCALE_MIN, Math.round(v) || 50),
+                            ),
+                          }),
+                        5,
+                      )}
+                    </Field>
+                  </div>
+                )}
+                {value.watermark.kind !== 'none' && (
+                  <div className="gs-pl-sub">
+                    <Field
+                      label={`${t('watermarkOpacity')} (${Math.round(value.watermark.opacity * 100)}%)`}
+                    >
+                      <input
+                        type="range"
+                        data-pl="wm-opacity"
+                        min={Math.round(WATERMARK_OPACITY_MIN * 100)}
+                        max={Math.round(WATERMARK_OPACITY_MAX * 100)}
+                        step={5}
+                        value={Math.round(value.watermark.opacity * 100)}
+                        disabled={disabled}
+                        onChange={(e) => setWatermark({ opacity: Number(e.target.value) / 100 })}
+                      />
+                    </Field>
+                    <label className="gs-pl-check">
+                      <input
+                        type="checkbox"
+                        data-pl="wm-tile"
+                        checked={value.watermark.tile}
+                        disabled={disabled}
+                        onChange={(e) => setWatermark({ tile: e.target.checked })}
+                      />
+                      <span>{t('watermarkTile')}</span>
+                    </label>
+                  </div>
+                )}
+              </div>
+            </details>
+
+            {/* Collapsible Headers & Footers section */}
+            <details className="gs-pl-details" data-pl="header-footer-section">
+              <summary className="gs-pl-details-summary">
+                <span>{t('headerFooterTitle')}</span>
+                {hfActive && <span className="gs-pl-badge">{t('activeBadge')}</span>}
+              </summary>
+              <div className="gs-pl-details-body">
+                <label className="gs-pl-check">
+                  <input
+                    type="checkbox"
+                    data-pl="hf-enable"
+                    checked={value.headerFooter.enabled}
+                    disabled={disabled}
+                    onChange={(e) => setHeaderFooter({ enabled: e.target.checked })}
+                  />
+                  <span>{t('headerFooterEnable')}</span>
+                </label>
+                {value.headerFooter.enabled && (
+                  <>
+                    {renderHfRow(t('headerRow'), HF_HEADER_SLOTS)}
+                    {renderHfRow(t('footerRow'), HF_FOOTER_SLOTS)}
+                  </>
+                )}
+              </div>
+            </details>
+          </div>
+        </details>
+      </fieldset>
+
       {newRoute && (
         <p className="gs-pl-hint" data-pl="system-note">
           {t('systemDialogNote')}

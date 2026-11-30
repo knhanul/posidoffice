@@ -17,6 +17,7 @@ import {
   type PrintLayoutProgress,
   type SimplePrintDialogProps,
   type SimplePrintRange,
+  printPresetStoreFor,
 } from '@genoffice/ui'
 import { useI18n } from './i18n/locale'
 import { pickPrintPages } from '../shared/print-range'
@@ -284,6 +285,7 @@ export function HtmlPrintDialog(props: HtmlPrintDialogProps): ReactElement {
         onClose()
       }}
       labelSpecStore={labelSpecStore}
+      presetStore={printPresetStoreFor(api.printLayout)}
       onPreviewFaces={api.printLayout.previewFaces ? previewFaces : undefined}
       onClosePreview={api.printLayout.closePreview ? closePreview : undefined}
       onPreviewRequest={preview}

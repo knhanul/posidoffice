@@ -3,7 +3,7 @@
 /// or the package root and loads in sandboxed preloads. Answers cross
 /// contextBridge as plain data; a main process that does not answer reads as
 /// a failure, never a thrown error.
-import type { LabelSpec } from '@genoffice/print-layout/plan'
+import type { LabelSpec, SavedPrintPreset } from '@genoffice/print-layout/plan'
 import {
   PRINT_LAYOUT_SHARED_CHANNELS,
   printLayoutChannels,
@@ -18,6 +18,7 @@ import {
   type PrintLayoutPrintResult,
   type PrintLayoutProgress,
   type PrintLayoutSaveImagesRequest,
+  type PrintPresetsSetResult,
   type PrintLayoutSaveImagesResult,
   type PrintLayoutSaveRequest,
   type PrintLayoutSaveResult,
@@ -56,6 +57,9 @@ export interface PrintLayoutBridge<E = unknown> {
   getQuickPrintPref?(): Promise<boolean>
   setQuickPrintPref?(enabled: boolean): Promise<boolean>
   onQuickPrintPrefChanged?(listener: (enabled: boolean) => void): () => void
+  /** the user's saved print presets, shared by every editor; absent in older mocks */
+  getPrintPresets?(): Promise<SavedPrintPreset[]>
+  setPrintPresets?(presets: SavedPrintPreset[]): Promise<PrintPresetsSetResult>
 }
 
 function noAnswer(err: unknown): PrintLayoutFailure {
@@ -114,6 +118,13 @@ export function createPrintLayoutBridge<E = unknown>(
         .invoke(PRINT_LAYOUT_SHARED_CHANNELS.listPrinters)
         .then((list: unknown) => (Array.isArray(list) ? (list as PrintLayoutPrinterInfo[]) : []))
         .catch(() => []),
+    getPrintPresets: () =>
+      ipcRenderer
+        .invoke(PRINT_LAYOUT_SHARED_CHANNELS.presetsGet)
+        .then((list: unknown) => (Array.isArray(list) ? (list as SavedPrintPreset[]) : []))
+        .catch(() => []),
+    setPrintPresets: (presets) =>
+      ipcRenderer.invoke(PRINT_LAYOUT_SHARED_CHANNELS.presetsSet, presets).catch(noAnswer),
     getQuickPrintPref: () =>
       ipcRenderer
         .invoke(PRINT_LAYOUT_SHARED_CHANNELS.quickPrintPrefGet)

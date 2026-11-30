@@ -29,6 +29,7 @@ import {
 import { buildOverlayBundle, type OverlayBundle } from './overlay-render'
 import { PrintJobFields } from './PrintJobFields'
 import { PrintLayoutPanel, type PrintLabelSpecStore, type PrintLayoutJob } from './PrintLayoutPanel'
+import type { PrintPresetStore } from './PrintPresetBar'
 import './print-layout.css'
 
 /**
@@ -85,6 +86,8 @@ export interface SimplePrintDialogProps {
   ) => void
   onCancel: () => void
   labelSpecStore?: PrintLabelSpecStore | undefined
+  /** the user's saved print presets (see `printPresetStoreFor`) */
+  presetStore?: PrintPresetStore | undefined
   /** on-demand live preview fetcher (enables left-side LivePrintPreview) */
   onPreviewFaces?: SimplePrintPreviewFacesRequest | undefined
   /** releases cached live-preview session when the dialog unmounts */
@@ -139,6 +142,7 @@ export function SimplePrintDialog(props: SimplePrintDialogProps): ReactElement {
     onSaveImages,
     onCancel,
     labelSpecStore,
+    presetStore,
     onPreviewFaces,
     onClosePreview,
     job,
@@ -337,6 +341,7 @@ export function SimplePrintDialog(props: SimplePrintDialogProps): ReactElement {
               pages={pages}
               capabilities={capabilities}
               labelSpecStore={labelSpecStore}
+              presetStore={presetStore}
               showSchematic={!showSplitPreview}
               job={job}
               disabled={running}

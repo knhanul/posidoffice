@@ -14,6 +14,7 @@ import {
   type PrintLayoutProgress,
   type SimplePrintRange,
   type SimplePrintDialogProps,
+  printPresetStoreFor,
 } from '@genoffice/ui'
 import type {
   ImageExportOptions,
@@ -262,6 +263,7 @@ export function DiagramPrintDialog(props: DiagramPrintDialogProps) {
         onClose()
       }}
       labelSpecStore={labelSpecStore}
+      presetStore={printPresetStoreFor(printLayout)}
       onPreviewFaces={printLayout.previewFaces ? previewFaces : undefined}
       onClosePreview={printLayout.closePreview ? closePreview : undefined}
       onPreviewRequest={onPreviewRequest}

@@ -24,6 +24,7 @@ import {
   type PrintLabelSpecStore,
   type PrintLayoutJob,
   type PrintLayoutPreviewRequest,
+  printPresetStoreFor,
 } from '@genoffice/ui'
 import type { PrintJobOptions, PrinterInfo } from '../shared/ipc'
 import type { TFunc } from './i18n/locale'
@@ -325,6 +326,7 @@ export function PrintDialog(props: PrintDialogProps) {
               pages={pages}
               capabilities={CAPABILITIES}
               labelSpecStore={props.labelSpecStore}
+              presetStore={printPresetStoreFor(window.pdfApi?.printLayout)}
               showSchematic={!showSplitPreview}
               job={job}
               disabled={running}

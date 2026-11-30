@@ -13,6 +13,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { Worker } from 'node:worker_threads'
 import {
+  cleanSavedPresets,
   isDefaultOptions,
   PrintLayoutError,
   pdfiumWasmPath,
@@ -30,6 +31,7 @@ import {
   type RasterJobRequest,
   type RasterJobResult,
   type RasterWorkerMessage,
+  type SavedPrintPreset,
 } from '@genoffice/print-layout'
 import printLayoutWorkerPath from './print-layout-worker?modulePath'
 import { atomicWriteFile, writeJsonAtomic } from './atomic-write'
@@ -39,6 +41,7 @@ import {
   PRINT_LAYOUT_SHARED_CHANNELS,
   printLayoutChannels,
   type LabelSpecSetResult,
+  type PrintPresetsSetResult,
   type PrintLayoutFailure,
   type PrintLayoutOverlayData,
   type PrintLayoutPreviewFacesResult,
@@ -991,6 +994,42 @@ export function createLabelSpecStore(filePath: string | (() => string)): LabelSp
   }
 }
 
+/** File name of the saved print presets in the app's user data folder. */
+export const PRINT_PRESETS_FILE_NAME = 'print-presets.json'
+
+const PRINT_PRESETS_VERSION = 1
+
+export interface PrintPresetStore {
+  /** the saved presets, checked; an unreadable or missing file reads as none */
+  get(): SavedPrintPreset[]
+  /** checks and stores the whole list; returns what was stored */
+  set(input: unknown): PrintPresetsSetResult
+}
+
+/** The user's saved print presets, one JSON file shared by every editor. */
+export function createPrintPresetStore(filePath: string | (() => string)): PrintPresetStore {
+  const path = () => (typeof filePath === 'function' ? filePath() : filePath)
+  return {
+    get() {
+      try {
+        const raw = JSON.parse(readFileSync(path(), 'utf8')) as { presets?: unknown }
+        return cleanSavedPresets(raw?.presets)
+      } catch {
+        return []
+      }
+    },
+    set(input) {
+      const presets = cleanSavedPresets(input)
+      try {
+        writeJsonAtomic(path(), { version: PRINT_PRESETS_VERSION, presets })
+        return { ok: true, presets }
+      } catch (err) {
+        return { ok: false, error: err instanceof Error ? err.message : String(err) }
+      }
+    },
+  }
+}
+
 /** File name of the app-wide quick-print click preference in userData. */
 export const QUICK_PRINT_PREF_FILE_NAME = 'print-quick-pref.json'
 
@@ -1069,6 +1108,15 @@ export function ensurePrintLayoutIpc(setup: PrintLayoutSharedSetup): LabelSpecSt
     return join(dirname(labelPath), QUICK_PRINT_PREF_FILE_NAME)
   }
   const quickPref = createQuickPrintPrefStore(quickPrefPath)
+  const presets = createPrintPresetStore(() => {
+    const labelPath =
+      typeof setup.labelSpecPath === 'function' ? setup.labelSpecPath() : setup.labelSpecPath
+    return join(dirname(labelPath), PRINT_PRESETS_FILE_NAME)
+  })
+  setup.ipcMain.handle(PRINT_LAYOUT_SHARED_CHANNELS.presetsGet, () => presets.get())
+  setup.ipcMain.handle(PRINT_LAYOUT_SHARED_CHANNELS.presetsSet, (_event, list: unknown) =>
+    presets.set(list),
+  )
   setup.ipcMain.handle(PRINT_LAYOUT_SHARED_CHANNELS.labelSpecGet, () => store.get())
   setup.ipcMain.handle(PRINT_LAYOUT_SHARED_CHANNELS.labelSpecSet, (_event, spec: unknown) =>
     store.set(spec),

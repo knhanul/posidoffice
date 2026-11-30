@@ -9,7 +9,12 @@ import {
 const KEYS = Object.keys(PRINT_LAYOUT_STRINGS.zh) as PrintLayoutStringKey[]
 
 /** Technical tokens that may read the same as English in any language */
-const TECHNICAL = new Set<PrintLayoutStringKey>(['dpiValue', 'paperLetter', 'paperLegal'])
+const TECHNICAL = new Set<PrintLayoutStringKey>([
+  'dpiValue',
+  'paperLetter',
+  'paperLegal',
+  'resultLine',
+])
 /** Words a language shares with English for real */
 const COGNATES: Partial<Record<Lang, readonly PrintLayoutStringKey[]>> = {
   fr: ['copies'],

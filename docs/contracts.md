@@ -693,6 +693,15 @@ metadata:
 
 데이터 폴더에 있다. 인쇄 창의 쪽 배치에서 라벨 규격을 "직접 입력"으로 적으면 앱 전체에 하나(마지막에 쓴 값)를 기억한다. 앱만 읽고 쓰고, 터미널 명령어와 MCP는 읽지 않는다. 모양은 `{ "version": 1, "spec": { "paper": "A4" | "Letter", "cols", "rows", "cellWidthMm", "cellHeightMm", "topMarginMm", "leftMarginMm", "hPitchMm", "vPitchMm" } }`이고, 쓸 때마다 간격이 칸보다 작지 않은지와 종이 안에 드는지를 검사한다. 읽을 수 없거나 검사를 통과하지 못하는 파일은 없는 것으로 본다.
 
+## 인쇄 프리셋 (`print-presets.json`, 결정 0178)
+
+데이터 폴더(`print-label-spec.json` 옆)에 있다. 인쇄 창의 프리셋 목록에서 "저장"한 설정이 모든 편집기에 함께 쓰인다. 앱만 읽고 쓰고, 터미널 명령어와 MCP는 읽지 않는다. 모양은 `{ "version": 1, "presets": [{ "name": "회의 자료", "options": { …쪽 배치 선택지(PrintLayoutOptions)… } }] }`다.
+
+- 이름은 앞뒤 공백을 지우고 40자까지 둔다. 같은 이름은 하나만 남고, 목록은 50개까지다.
+- `options`는 읽고 쓸 때마다 쪽 배치 선택지 검사(`validateOptions`)를 거친다. 검사를 통과하지 못하는 항목과 이름 없는 항목은 버린다. 읽을 수 없는 파일은 빈 목록으로 본다.
+- 문서마다 달라지는 값은 저장하지 않는다: 머리글/바닥글의 문서 제목과 날짜, 라벨의 반복할 쪽과 시작 칸. 그림 워터마크는 그림 없이 "없음"으로 저장한다.
+- 창구는 `print-layout:presets-get`(목록)과 `print-layout:presets-set`(목록 전체를 받아 검사한 뒤 저장하고 `{ ok: true, presets }`로 답한다)이다.
+
 ## 한글 참고문헌 서재 (`hwp-bibliography.json`)
 
 데이터 폴더(`<userData>/hwp-bibliography.json`)에 앱 공용 참고문헌 서재를 둔다. 한글 편집기 메인 프로세스와 터미널 명령어(`ieumoffice hwp apply`, `ieumoffice create --type hwp|hwpx`)가 같은 파일을 읽는다. 터미널 명령어와 MCP는 `--bibliography <경로>`(`bibliography`) 옵션으로 별도 참고문헌 JSON 파일을 지정할 수 있다.

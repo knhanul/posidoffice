@@ -5,7 +5,7 @@
 편집기들이 함께 쓰는 고급 인쇄 배치다. 선택지의 모양과 기본값, 면 배치 계획(화면에서도 쓰는 `./plan`), 인쇄 작업 PDF의 쪽을 다시 놓는 일(한 장에 여러 쪽·쪽 테두리, 소책자, 포스터·타일 좌표, 라벨, 홀짝, 역순, 배율 4모드, 용지 방향 강제), 최종 출력 면 오버레이(워터마크·머리글/바닥글) 스탬프, PNG/JPG/ZIP 그림 내보내기와 온디맨드 미리보기를 맡는다. 결정 0141, 0158, 0163.
 
 - `./plan`(`src/plan.ts`): 선택지 형과 값 목록, `createDefaultOptions`, `isDefaultOptions`(새 길로 갈지), `changesSheetArrangement`(면 배치가 바뀌는지), `needsLivePreview`(실제 미리보기가 필요한지), `hasFaceOverlays`, `validateOptions`, `validateImageExportOptions`, 라벨 규격 목록과 `validateLabelSpec`, 용지 크기, `planSheets`(면 계획).
-- 스마트 인쇄 내장 프리셋(`src/presets.ts`, `./plan`에서 내보냄): `PRINT_PRESETS`, `applyPrintPreset`(기본값 위에 프리셋 값), `matchPrintPreset`(옵션에서 골라진 카드를 계산, 저장하지 않음), `printPresetsFor`(편집기 능력에 따른 카드 목록). 화면 문구는 없다. `docs/plans/smart-print.md`.
+- 스마트 인쇄 내장 프리셋(`src/presets.ts`, `./plan`에서 내보냄): `PRINT_PRESETS`, `applyPrintPreset`(기본값 위에 프리셋 값), `matchPrintPreset`(옵션에서 골라진 카드를 계산, 저장하지 않음), `printPresetsFor`(편집기 능력에 따른 카드 목록), 프리셋 목록의 기본 프리셋(`PRINT_QUICK_PRESETS`, `applyPrintQuickPreset`), 저장할 프리셋 다듬기(`presetOptionsForSaving`, `cleanPresetName`, `cleanSavedPresets`, `withSavedPreset`), "예상 결과" 줄(`summarizePrintResult`, `paperNameOf`). 화면 문구는 없다. 결정 0177·0178. `docs/plans/smart-print.md`.
 - `.`(`src/index.ts`): `./plan`의 모든 것과 `arrangePrintJob`(인쇄 작업 PDF → 배치한 PDF), `applyPdfOverlays`(투명 PNG 오버레이 스탬프), `readJobPageSizes`, 뒷단 전용 모듈(`src/backend.ts`): PDFium으로 쪽 그림 만들기(`rasterizePdf`, `rasterDpiFor`, `faceIndices` 온디맨드 지원), 회색 그림 PDF(`grayscalePdf`), 인쇄용 가로 면 돌리기, 작업 스레드에서 도는 그림 작업(`runRasterJob`, `serveRasterJob` — `arrange`·`preview-arranged`·`save-images` 포함), PNG/JPEG 인코딩(`encodePng`, `encodeJpeg`, `encodeBgrxToJpeg`), UTF-8 STORE ZIP 묶기(`buildStoreZip`).
 
 ## 맡지 않는 것 (경계)

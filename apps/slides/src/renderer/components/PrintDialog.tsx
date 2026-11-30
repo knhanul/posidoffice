@@ -26,6 +26,7 @@ import {
   type PrintLabelSpecStore,
   type PrintLayoutCapabilities,
   type PrintLayoutProgress,
+  printPresetStoreFor,
 } from '@genoffice/ui'
 import {
   hasFaceOverlays,
@@ -645,6 +646,7 @@ export function PrintDialog({
               pages={jobPages}
               capabilities={capabilities}
               labelSpecStore={labelSpecStore}
+              presetStore={printPresetStoreFor(window.slidesApi.printLayout)}
               showSchematic={false}
               job={{
                 progress: layoutJob.progress,

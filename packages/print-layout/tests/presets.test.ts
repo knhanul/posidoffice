@@ -1,6 +1,16 @@
 import { describe, expect, it } from 'vitest'
 import {
   applyPrintPreset,
+  applyPrintQuickPreset,
+  cleanPresetName,
+  cleanSavedPresets,
+  paperNameOf,
+  presetOptionsForSaving,
+  PRINT_QUICK_PRESET_IDS,
+  SAVED_PRINT_PRESET_NAME_MAX,
+  SAVED_PRINT_PRESETS_MAX,
+  summarizePrintResult,
+  withSavedPreset,
   createDefaultOptions,
   isDefaultOptions,
   matchPrintPreset,
@@ -78,9 +88,6 @@ describe('smart print presets', () => {
         x.reverse = true
       },
       (x) => {
-        x.paper = 'A3'
-      },
-      (x) => {
         x.orientation = 'landscape'
       },
       (x) => {
@@ -100,6 +107,13 @@ describe('smart print presets', () => {
         adjusted: true,
       })
     }
+  })
+
+  it('does not count the paper as an adjustment', () => {
+    const o = edit(applyPrintPreset('poster'), (x) => {
+      x.paper = 'A4'
+    })
+    expect(matchPrintPreset(o)).toEqual({ id: 'poster', adjusted: false })
   })
 
   it('does not count values the card itself defines as adjustments', () => {
@@ -164,5 +178,122 @@ describe('smart print presets', () => {
     expect(byId.get('labels')?.opensSection).toBe('labels')
     expect(byId.get('save-paper')?.notice).toBe('grayscale-raster')
     expect(byId.get('booklet')?.notice).toBe('booklet-duplex')
+  })
+})
+
+describe('preset dropdown', () => {
+  it.each(PRINT_QUICK_PRESET_IDS)('%s passes validation unchanged and picks a paper', (id) => {
+    const o = applyPrintQuickPreset(id)
+    const r = validateOptions(o, 8)
+    expect(r.ok).toBe(true)
+    if (r.ok) expect(r.options).toEqual(o)
+    expect(o.paper).not.toBe('source')
+  })
+
+  it('maps the A4 presets to the layouts they name', () => {
+    expect(applyPrintQuickPreset('a4-split-2').poster).toMatchObject({ cols: 2, rows: 1 })
+    expect(applyPrintQuickPreset('a4-split-4').poster).toMatchObject({ cols: 2, rows: 2 })
+    expect(applyPrintQuickPreset('a4-nup-4').nup.count).toBe(4)
+    expect(matchPrintPreset(applyPrintQuickPreset('a4-to-a3'))).toEqual({
+      id: 'enlarge-a3',
+      adjusted: false,
+    })
+  })
+
+  it('cleans names', () => {
+    expect(cleanPresetName('  my   preset ')).toBe('my preset')
+    expect(cleanPresetName('   ')).toBeNull()
+    expect(cleanPresetName(3)).toBeNull()
+    expect(cleanPresetName('x'.repeat(100))).toHaveLength(SAVED_PRINT_PRESET_NAME_MAX)
+  })
+
+  it('drops per-document values and picture watermarks before saving', () => {
+    const o = createDefaultOptions()
+    o.labels.repeatPage = 5
+    o.labels.startCell = 7
+    o.headerFooter = { ...o.headerFooter, documentTitle: 'Report', dateText: 'today' }
+    o.watermark = { ...o.watermark, kind: 'image', imageDataUrl: 'data:image/png;base64,AAAA' }
+    const saved = presetOptionsForSaving(o)
+    expect(saved.labels.repeatPage).toBe(1)
+    expect(saved.labels.startCell).toBe(1)
+    expect(saved.headerFooter.documentTitle).toBeUndefined()
+    expect(saved.headerFooter.dateText).toBeUndefined()
+    expect(saved.watermark.kind).toBe('none')
+    expect(saved.watermark.imageDataUrl).toBeUndefined()
+    expect(o.labels.repeatPage).toBe(5)
+  })
+
+  it('reads back only valid, named, unique entries', () => {
+    const good = applyPrintPreset('booklet')
+    const list = cleanSavedPresets([
+      { name: 'Booklet', options: good },
+      { name: 'Booklet', options: applyPrintPreset('nup2') },
+      { name: '', options: good },
+      { name: 'Bad', options: { mode: 'nope' } },
+      'junk',
+      { name: 'Two', options: applyPrintPreset('nup2') },
+    ])
+    expect(list.map((p) => p.name)).toEqual(['Booklet', 'Two'])
+    expect(list[0]!.options.mode).toBe('booklet')
+    expect(cleanSavedPresets('nope')).toEqual([])
+  })
+
+  it('keeps at most the allowed number of saved presets', () => {
+    const many = Array.from({ length: SAVED_PRINT_PRESETS_MAX + 5 }, (_, i) => ({
+      name: `p${i}`,
+      options: createDefaultOptions(),
+    }))
+    expect(cleanSavedPresets(many)).toHaveLength(SAVED_PRINT_PRESETS_MAX)
+  })
+
+  it('replaces a preset of the same name and puts it last', () => {
+    const a = { name: 'A', options: applyPrintPreset('nup2') }
+    const b = { name: 'B', options: applyPrintPreset('booklet') }
+    const next = withSavedPreset([a, b], { name: 'A', options: applyPrintPreset('poster') })
+    expect(next.map((p) => p.name)).toEqual(['B', 'A'])
+    expect(next[1]!.options.mode).toBe('poster')
+  })
+})
+
+describe('expected result summary', () => {
+  const MM = 72 / 25.4
+  const A4 = { widthPt: 210 * MM, heightPt: 297 * MM }
+  const A4L = { widthPt: 297 * MM, heightPt: 210 * MM }
+  const pages = (n: number, size = A4) => Array.from({ length: n }, () => ({ ...size }))
+
+  it('names papers either way round', () => {
+    expect(paperNameOf(A4)).toBe('A4')
+    expect(paperNameOf(A4L)).toBe('A4')
+    expect(paperNameOf({ widthPt: 100, heightPt: 100 })).toBeNull()
+  })
+
+  it('counts pages in and sheets out', () => {
+    expect(summarizePrintResult(pages(1), applyPrintPreset('enlarge-a3'))).toEqual({
+      source: { paper: 'A4', mixed: false, count: 1 },
+      result: { paper: 'A3', mixed: false, count: 1 },
+    })
+    expect(summarizePrintResult(pages(2), applyPrintQuickPreset('a4-nup-2'))?.result).toEqual({
+      paper: 'A4',
+      mixed: false,
+      count: 1,
+    })
+    expect(summarizePrintResult(pages(1), applyPrintQuickPreset('a4-split-4'))?.result.count).toBe(
+      4,
+    )
+  })
+
+  it('counts a booklet in physical sheets', () => {
+    // 5 pages fill 8 booklet pages: 4 faces, 2 sheets
+    expect(summarizePrintResult(pages(5), applyPrintPreset('booklet'))?.result.count).toBe(2)
+  })
+
+  it('marks mixed sizes and waits for the pages', () => {
+    const mixed = summarizePrintResult(
+      [A4, { widthPt: 300, heightPt: 300 }],
+      createDefaultOptions(),
+    )
+    expect(mixed?.source).toEqual({ paper: null, mixed: true, count: 2 })
+    expect(summarizePrintResult(null, createDefaultOptions())).toBeNull()
+    expect(summarizePrintResult([], createDefaultOptions())).toBeNull()
   })
 })

@@ -28,6 +28,7 @@ import {
   type OverlayBundle,
   type PrintLabelSpecStore,
   type PrintLayoutProgress,
+  printPresetStoreFor,
 } from '@genoffice/ui'
 import {
   createDefaultImageExportOptions,
@@ -822,6 +823,7 @@ export function PrintDialog({
               pages={jobPages}
               capabilities={CAPABILITIES}
               labelSpecStore={labelSpecStore}
+              presetStore={printPresetStoreFor(window.desktop.printLayout)}
               showSchematic={false}
               job={{ progress: jobProgress, onCancel: cancelJob, error: jobError }}
               disabled={printing}
